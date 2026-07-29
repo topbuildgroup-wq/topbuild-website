@@ -26,17 +26,17 @@ export const FeaturedProjects: React.FC<FeaturedProjectsProps> = ({ onOpenTender
       : PROJECTS.filter((p) => p.sector === activeFilter);
 
   return (
-    <section id="projects" className="py-24 bg-[#15171c] text-white border-b border-neutral-800">
+    <section id="projects" className="py-24 bg-[#f8f9fa] text-[#111111] border-b border-neutral-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header & Filter Controls */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-12 border-b border-neutral-800 pb-8 gap-6">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-12 border-b border-neutral-200 pb-8 gap-6">
           <div>
-            <div className="font-mono text-xs uppercase tracking-[0.2em] text-[#f25822] mb-3 flex items-center gap-2">
+            <div className="font-mono text-xs uppercase tracking-widest text-[#f25822] mb-2 font-bold flex items-center gap-2">
               <Building2 className="w-3.5 h-3.5" />
               <span>[ SELECTED PORTFOLIO ]</span>
             </div>
-            <h2 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight font-display text-white">
-              CALGARY COMMERCIAL PROJECTS
+            <h2 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight font-display text-[#111111]">
+              Calgary Portfolio
             </h2>
           </div>
 
@@ -48,8 +48,8 @@ export const FeaturedProjects: React.FC<FeaturedProjectsProps> = ({ onOpenTender
                 onClick={() => setActiveFilter(f.id)}
                 className={`font-mono text-[11px] uppercase tracking-wider px-3.5 py-2 transition-all border ${
                   activeFilter === f.id
-                    ? 'bg-[#f25822] text-white border-[#f25822] font-semibold'
-                    : 'bg-[#0e0f12] text-neutral-400 border-neutral-800 hover:border-neutral-600 hover:text-white'
+                    ? 'bg-[#111111] text-white border-[#111111] font-bold'
+                    : 'bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400'
                 }`}
               >
                 {f.label}
@@ -64,47 +64,45 @@ export const FeaturedProjects: React.FC<FeaturedProjectsProps> = ({ onOpenTender
             <div
               key={project.id}
               onClick={() => setSelectedProject(project)}
-              className="bg-[#0e0f12] border border-neutral-800 hover:border-[#f25822] transition-all cursor-pointer group flex flex-col justify-between overflow-hidden"
+              className="bg-white border border-neutral-200 hover:border-[#111111] transition-all cursor-pointer group flex flex-col justify-between overflow-hidden shadow-sm"
             >
               <div>
-                {/* Project Thumbnail Image */}
-                <div className="relative h-60 overflow-hidden border-b border-neutral-800">
-                  <img
-                    src={project.heroImage}
-                    alt={project.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 filter brightness-95"
-                    referrerPolicy="no-referrer"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0e0f12] via-transparent to-transparent opacity-80" />
-
-                  {/* Top Badges */}
-                  <div className="absolute top-3 left-3 bg-[#0e0f12]/90 backdrop-blur-md px-2.5 py-1 border border-neutral-800 font-mono text-[10px] uppercase text-[#f25822]">
-                    {project.completionYear}
+                {/* Project Header Spec Panel */}
+                <div className="p-6 bg-neutral-900 text-white border-b border-neutral-800 flex flex-col justify-between">
+                  <div className="flex items-center justify-between font-mono text-[11px] mb-3">
+                    <span className="bg-[#f25822] text-white px-2 py-0.5 font-bold uppercase tracking-wider">
+                      {project.clientCategory}
+                    </span>
+                    <span className="text-neutral-400 font-bold">
+                      {project.completionYear}
+                    </span>
                   </div>
-                  <div className="absolute top-3 right-3 bg-[#0e0f12]/90 backdrop-blur-md px-2.5 py-1 border border-neutral-800 font-mono text-[10px] uppercase text-neutral-300">
-                    {project.sqFt}
+
+                  <div className="font-mono text-xs text-neutral-300 flex items-center justify-between border-t border-neutral-800 pt-3">
+                    <span>SIZE: <strong className="text-white">{project.sqFt}</strong></span>
+                    <span>BUDGET: <strong className="text-[#f25822]">{project.budgetBand}</strong></span>
                   </div>
                 </div>
 
                 {/* Card Content */}
                 <div className="p-6">
-                  <div className="font-mono text-[10px] uppercase tracking-widest text-neutral-400 mb-1">
+                  <div className="font-mono text-[10px] uppercase tracking-widest text-[#f25822] font-bold mb-1">
                     {project.clientCategory}
                   </div>
-                  <h3 className="text-xl font-bold font-display uppercase tracking-tight text-white group-hover:text-[#f25822] transition-colors mb-3">
+                  <h3 className="text-xl font-bold font-display uppercase tracking-tight text-[#111111] group-hover:text-[#f25822] transition-colors mb-2">
                     {project.title}
                   </h3>
 
-                  <div className="flex items-center gap-2 text-xs text-neutral-400 font-sans mb-4">
+                  <div className="flex items-center gap-2 text-xs text-neutral-500 font-mono mb-4">
                     <MapPin className="w-3.5 h-3.5 text-[#f25822] shrink-0" />
                     <span>{project.location}</span>
                   </div>
 
                   {/* Bullet Highlights */}
-                  <ul className="space-y-1.5 border-t border-neutral-800/80 pt-3">
+                  <ul className="space-y-1.5 border-t border-neutral-100 pt-3">
                     {project.scopeHighlights.slice(0, 2).map((item, idx) => (
-                      <li key={idx} className="text-[11px] text-neutral-300 font-mono flex items-center gap-1.5 truncate">
-                        <span className="w-1 h-1 bg-[#f25822]"></span>
+                      <li key={idx} className="text-[11px] text-neutral-700 font-mono flex items-center gap-1.5 truncate">
+                        <span className="w-1.5 h-1.5 bg-[#f25822]"></span>
                         <span className="truncate">{item}</span>
                       </li>
                     ))}
@@ -113,9 +111,9 @@ export const FeaturedProjects: React.FC<FeaturedProjectsProps> = ({ onOpenTender
               </div>
 
               {/* Card Footer Button */}
-              <div className="p-4 bg-[#15171c] border-t border-neutral-800 font-mono text-xs uppercase text-neutral-300 group-hover:text-[#f25822] flex items-center justify-between transition-colors">
-                <span>INSPECT PROJECT CASE STUDY</span>
-                <ArrowUpRight className="w-4 h-4 text-[#f25822] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              <div className="p-4 bg-neutral-50 border-t border-neutral-100 font-mono text-xs uppercase font-bold text-[#111111] group-hover:text-[#f25822] flex items-center justify-between transition-colors">
+                <span>VIEW CASE STUDY</span>
+                <ArrowUpRight className="w-4 h-4 text-[#f25822]" />
               </div>
             </div>
           ))}

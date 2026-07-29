@@ -16,7 +16,6 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
   });
 
   const calculateEstimate = (data: EstimatorInputs): EstimatorResult => {
-    // Base Calgary commercial rates per sq ft
     let baseMinRate = 85;
     let baseMaxRate = 130;
 
@@ -43,15 +42,11 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
         break;
     }
 
-    // Finish multiplier
     let finishMultiplier = 1.0;
     if (data.finishLevel === 'executive') finishMultiplier = 1.35;
     if (data.finishLevel === 'custom-flagship') finishMultiplier = 1.75;
 
-    // Demo addon
     const demoRate = data.hasDemolition ? 12 : 0;
-
-    // Urgency multiplier
     const urgencyMultiplier = data.timelineUrgency === 'expedited' ? 1.15 : 1.0;
 
     const minPerSqFt = Math.round((baseMinRate * finishMultiplier + demoRate) * urgencyMultiplier);
@@ -60,7 +55,6 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
     const totalMin = Math.round((data.sqFt * minPerSqFt) / 1000) * 1000;
     const totalMax = Math.round((data.sqFt * maxPerSqFt) / 1000) * 1000;
 
-    // Estimated weeks
     let baseWeeks = Math.max(6, Math.round(Math.sqrt(data.sqFt) * 0.11));
     if (data.timelineUrgency === 'expedited') {
       baseWeeks = Math.max(5, Math.round(baseWeeks * 0.75));
@@ -99,23 +93,20 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
   };
 
   return (
-    <section id="estimator" className="py-24 bg-[#0e0f12] text-white border-t border-neutral-800 relative overflow-hidden">
-      {/* Background Architectural Grid */}
-      <div className="absolute inset-0 bg-grid-pattern opacity-30 pointer-events-none" />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <section id="estimator" className="py-24 bg-white text-[#111111] border-t border-b border-neutral-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 border-b border-neutral-800 pb-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 border-b border-neutral-200 pb-8">
           <div>
-            <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[#f25822] mb-3">
+            <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[#f25822] mb-2 font-bold">
               <Calculator className="w-3.5 h-3.5" />
-              <span>[ CALGARY COMMERCIAL ESTIMATOR ]</span>
+              <span>[ COMMERCIAL BUDGET ESTIMATOR ]</span>
             </div>
-            <h2 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight font-display text-white">
-              COMMERCIAL BUDGET & TIMELINE ESTIMATOR
+            <h2 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight font-display text-[#111111]">
+              Budget & Timeline Estimator
             </h2>
           </div>
-          <p className="mt-4 md:mt-0 text-neutral-400 text-sm max-w-md font-sans">
+          <p className="mt-4 md:mt-0 text-neutral-600 text-sm max-w-md font-sans leading-relaxed">
             Configure your commercial project parameters below to generate a preliminary Calgary market budget range, construction duration, and permit checklist.
           </p>
         </div>
@@ -123,10 +114,10 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
         {/* Main Grid Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Controls Column */}
-          <div className="lg:col-span-7 bg-[#15171c] border border-neutral-800 p-6 sm:p-8 space-y-8">
+          <div className="lg:col-span-7 bg-neutral-50 border border-neutral-200 p-6 sm:p-8 space-y-8 shadow-sm">
             {/* 01. Project Sector */}
             <div>
-              <label className="block text-xs font-mono uppercase tracking-wider text-neutral-400 mb-3">
+              <label className="block text-xs font-mono uppercase tracking-wider text-neutral-500 font-bold mb-3">
                 01. COMMERCIAL SECTOR / SCOPE
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -143,8 +134,8 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
                     onClick={() => setInputs({ ...inputs, projectType: sector.id as ServiceSector })}
                     className={`px-3 py-3 text-xs font-mono uppercase tracking-wider text-left transition-all border ${
                       inputs.projectType === sector.id
-                        ? 'bg-[#f25822] text-white border-[#f25822] font-semibold'
-                        : 'bg-[#0e0f12] text-neutral-300 border-neutral-800 hover:border-neutral-600'
+                        ? 'bg-[#111111] text-white border-[#111111] font-bold'
+                        : 'bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400'
                     }`}
                   >
                     {sector.label}
@@ -156,7 +147,7 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
             {/* 02. Square Footage */}
             <div>
               <div className="flex justify-between items-center mb-3">
-                <label className="text-xs font-mono uppercase tracking-wider text-neutral-400">
+                <label className="text-xs font-mono uppercase tracking-wider text-neutral-500 font-bold">
                   02. APPROXIMATE SPACE SIZE (SQ FT)
                 </label>
                 <div className="font-mono text-base font-bold text-[#f25822]">
@@ -170,7 +161,7 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
                 step="500"
                 value={inputs.sqFt}
                 onChange={(e) => setInputs({ ...inputs, sqFt: Number(e.target.value) })}
-                className="w-full h-2 bg-neutral-800 rounded-none appearance-none cursor-pointer accent-[#f25822]"
+                className="w-full h-2 bg-neutral-200 appearance-none cursor-pointer accent-[#f25822]"
               />
               <div className="flex justify-between text-[11px] font-mono text-neutral-500 mt-2">
                 <span>1,500 SF</span>
@@ -182,7 +173,7 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
 
             {/* 03. Finish Specification Level */}
             <div>
-              <label className="block text-xs font-mono uppercase tracking-wider text-neutral-400 mb-3">
+              <label className="block text-xs font-mono uppercase tracking-wider text-neutral-500 font-bold mb-3">
                 03. SPECIFICATION & FINISH LEVEL
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -196,41 +187,39 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
                     onClick={() => setInputs({ ...inputs, finishLevel: lvl.id as any })}
                     className={`p-4 border cursor-pointer transition-all ${
                       inputs.finishLevel === lvl.id
-                        ? 'border-[#f25822] bg-[#f25822]/10'
-                        : 'border-neutral-800 bg-[#0e0f12] hover:border-neutral-700'
+                        ? 'border-[#111111] bg-white shadow-sm'
+                        : 'border-neutral-200 bg-neutral-100 hover:border-neutral-300'
                     }`}
                   >
-                    <div className="text-xs font-bold font-mono text-white mb-1 uppercase">{lvl.title}</div>
-                    <p className="text-[11px] text-neutral-400 leading-snug font-sans">{lvl.desc}</p>
+                    <div className="text-xs font-bold font-mono text-[#111111] mb-1 uppercase">{lvl.title}</div>
+                    <p className="text-[11px] text-neutral-600 leading-snug font-sans">{lvl.desc}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* 04. Additional Variables */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-neutral-800">
-              {/* Demolition Switch */}
-              <label className="flex items-center gap-3 p-3 border border-neutral-800 bg-[#0e0f12] cursor-pointer">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-neutral-200">
+              <label className="flex items-center gap-3 p-3 border border-neutral-200 bg-white cursor-pointer">
                 <input
                   type="checkbox"
                   checked={inputs.hasDemolition}
                   onChange={(e) => setInputs({ ...inputs, hasDemolition: e.target.checked })}
-                  className="w-4 h-4 accent-[#f25822] rounded-none"
+                  className="w-4 h-4 accent-[#f25822]"
                 />
-                <span className="text-xs font-mono uppercase text-neutral-300">
+                <span className="text-xs font-mono uppercase font-bold text-neutral-700">
                   REQUIRES DEMOLITION / STRIP-OUT
                 </span>
               </label>
 
-              {/* Urgency Switch */}
-              <label className="flex items-center gap-3 p-3 border border-neutral-800 bg-[#0e0f12] cursor-pointer">
+              <label className="flex items-center gap-3 p-3 border border-neutral-200 bg-white cursor-pointer">
                 <input
                   type="checkbox"
                   checked={inputs.timelineUrgency === 'expedited'}
                   onChange={(e) => setInputs({ ...inputs, timelineUrgency: e.target.checked ? 'expedited' : 'standard' })}
-                  className="w-4 h-4 accent-[#f25822] rounded-none"
+                  className="w-4 h-4 accent-[#f25822]"
                 />
-                <span className="text-xs font-mono uppercase text-neutral-300">
+                <span className="text-xs font-mono uppercase font-bold text-neutral-700">
                   FAST-TRACK / NIGHT SHIFT SCHEDULE
                 </span>
               </label>
@@ -238,11 +227,8 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
           </div>
 
           {/* Results Column */}
-          <div className="lg:col-span-5 bg-[#1a1d24] border border-[#f25822] p-6 sm:p-8 relative">
-            {/* Top Accent Stripe */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-[#f25822]" />
-
-            <div className="font-mono text-xs text-[#f25822] uppercase tracking-[0.2em] mb-2">
+          <div className="lg:col-span-5 bg-[#111111] text-white border border-[#111111] p-6 sm:p-8 relative shadow-lg">
+            <div className="font-mono text-xs text-[#f25822] uppercase tracking-widest font-bold mb-2">
               [ ESTIMATED CALGARY BUDGET ]
             </div>
             
@@ -252,7 +238,7 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
                 ${(result.minCost / 1000).toFixed(0)}k – ${(result.maxCost / 1000).toFixed(0)}k
                 <span className="text-xs font-mono font-normal text-neutral-400 ml-2 uppercase">CAD</span>
               </div>
-              <div className="text-xs font-mono text-neutral-400 mt-2 flex items-center gap-2">
+              <div className="text-xs font-mono text-neutral-300 mt-2 flex items-center gap-2">
                 <DollarSign className="w-3.5 h-3.5 text-[#f25822]" />
                 <span>Estimated Unit Cost: <strong className="text-white">{result.costPerSqFtRange}</strong></span>
               </div>
@@ -277,7 +263,7 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
                   <ul className="space-y-1">
                     {result.requiredPermits.map((permit, i) => (
                       <li key={i} className="text-xs text-neutral-300 font-sans flex items-center gap-1.5">
-                        <span className="w-1 h-1 bg-[#f25822] inline-block"></span>
+                        <span className="w-1.5 h-1.5 bg-[#f25822] inline-block"></span>
                         {permit}
                       </li>
                     ))}
@@ -298,13 +284,13 @@ export const CommercialEstimator: React.FC<CommercialEstimatorProps> = ({ onSele
             {/* Action CTA */}
             <button
               onClick={handleApplyToTender}
-              className="w-full bg-[#f25822] hover:bg-[#d94816] text-white font-mono text-xs uppercase font-bold tracking-widest py-4 px-6 transition-all flex items-center justify-center gap-3 group"
+              className="w-full bg-[#f25822] hover:bg-[#d94816] text-white font-mono text-xs uppercase font-bold tracking-wider py-4 px-6 transition-all flex items-center justify-center gap-3"
             >
               <span>SUBMIT ESTIMATE FOR FORMAL TENDER</span>
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+              <ArrowRight className="w-4 h-4" />
             </button>
 
-            <p className="text-[10px] font-mono text-neutral-500 text-center mt-3 uppercase tracking-wider">
+            <p className="text-[10px] font-mono text-neutral-400 text-center mt-3 uppercase tracking-wider">
               *Preliminary budget guidance only. Subject to detailed architectural drawing review.
             </p>
           </div>

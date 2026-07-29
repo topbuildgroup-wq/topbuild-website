@@ -1,19 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { Phone, Menu, X, ArrowUpRight, MapPin } from 'lucide-react';
+import { Phone, Menu, X, ArrowUpRight, MapPin, ChevronDown } from 'lucide-react';
 import { TopBuildLogo } from './TopBuildLogo';
 import { COMPANY_INFO } from '../data/mockData';
 
 interface HeaderProps {
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
   onOpenTenderModal: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onOpenTenderModal }) => {
+export const Header: React.FC<HeaderProps> = ({
+  activeTab,
+  setActiveTab,
+  onOpenTenderModal,
+}) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
-      if (window.scrollY > 20) {
+      if (window.scrollY > 10) {
         setIsScrolled(true);
       } else {
         setIsScrolled(false);
@@ -23,108 +29,119 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTenderModal }) => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navLinks = [
-    { name: '01 / SERVICES', href: '#services' },
-    { name: '02 / PROJECTS', href: '#projects' },
-    { name: '03 / PROCESS', href: '#process' },
-    { name: '04 / ESTIMATOR', href: '#estimator' },
-    { name: '05 / ABOUT', href: '#about' },
-    { name: '06 / CONTACT', href: '#contact' },
+  const navItems = [
+    { id: 'home', label: 'Home' },
+    { id: 'projects', label: 'Projects' },
+    { id: 'services', label: 'Services' },
+    { id: 'about', label: 'About' },
+    { id: 'clients', label: 'Clients' },
   ];
+
+  const handleNavClick = (id: string) => {
+    setActiveTab(id);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b ${
         isScrolled
-          ? 'bg-[#0e0f12]/95 backdrop-blur-md border-neutral-800 py-3 shadow-2xl'
-          : 'bg-[#0e0f12] border-neutral-800/60 py-4 sm:py-5'
+          ? 'bg-white/95 backdrop-blur-md border-neutral-200 py-3.5 shadow-sm'
+          : 'bg-white border-neutral-200/80 py-4 sm:py-5'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between">
           {/* Brand Logo */}
-          <a href="#" className="flex items-center group">
-            <TopBuildLogo variant="light" size="md" />
-          </a>
+          <button
+            onClick={() => handleNavClick('home')}
+            className="flex items-center text-left group focus:outline-none"
+          >
+            <TopBuildLogo variant="dark" size="md" />
+          </button>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-6 xl:gap-8 font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-300">
-            {navLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                className="hover:text-[#f25822] transition-colors relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-[#f25822] hover:after:w-full after:transition-all"
-              >
-                {link.name}
-              </a>
-            ))}
+          {/* Desktop Navigation - Benchmark Minimalist Style */}
+          <nav className="hidden md:flex items-center gap-8 font-sans text-sm font-medium text-neutral-800">
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => handleNavClick(item.id)}
+                  className={`transition-colors py-1 relative font-medium ${
+                    isActive
+                      ? 'text-[#f25822] font-semibold'
+                      : 'text-neutral-700 hover:text-[#f25822]'
+                  }`}
+                >
+                  {item.label}
+                  {isActive && (
+                    <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#f25822] transition-all" />
+                  )}
+                </button>
+              );
+            })}
           </nav>
 
           {/* Right Header Controls */}
-          <div className="hidden sm:flex items-center gap-4">
-            {/* Calgary Phone Badge */}
+          <div className="hidden sm:flex items-center gap-5">
             <a
               href={`tel:${COMPANY_INFO.phone.replace(/[^0-9]/g, '')}`}
-              className="hidden xl:flex items-center gap-2 font-mono text-xs text-neutral-300 hover:text-white transition-colors bg-[#15171c] border border-neutral-800 px-3 py-2"
+              className="hidden xl:flex items-center gap-2 text-xs font-mono text-neutral-600 hover:text-[#111111] transition-colors bg-neutral-100 border border-neutral-200 px-3 py-2"
             >
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <MapPin className="w-3 h-3 text-[#f25822]" />
-              <span className="text-neutral-400">CALGARY, AB</span>
-              <span className="text-neutral-600">|</span>
-              <Phone className="w-3 h-3 text-[#f25822]" />
-              <span className="font-semibold text-white">{COMPANY_INFO.phone}</span>
+              <Phone className="w-3.5 h-3.5 text-[#f25822]" />
+              <span className="font-semibold text-neutral-900">{COMPANY_INFO.phone}</span>
             </a>
 
-            {/* CTA Button */}
+            {/* Request Tender Button */}
             <button
               onClick={onOpenTenderModal}
-              className="bg-[#f25822] hover:bg-[#d94816] text-white font-mono text-xs font-bold uppercase tracking-widest px-5 py-2.5 transition-all flex items-center gap-2 group border border-[#f25822]"
+              className="bg-[#111111] hover:bg-[#f25822] text-white font-sans text-xs font-semibold tracking-wider uppercase px-5 py-2.5 transition-all flex items-center gap-2 shadow-sm"
             >
-              <span>REQUEST TENDER</span>
-              <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <span>CONTACT / TENDER</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* Mobile Menu Trigger */}
+          {/* Mobile Navigation Trigger */}
           <div className="flex sm:hidden items-center gap-3">
             <button
               onClick={onOpenTenderModal}
-              className="bg-[#f25822] text-white font-mono text-[10px] font-bold uppercase tracking-wider px-3 py-1.5"
+              className="bg-[#f25822] text-white font-sans text-[11px] font-bold uppercase px-3 py-1.5"
             >
               TENDER
             </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 text-neutral-300 hover:text-white bg-[#15171c] border border-neutral-800"
-              aria-label="Toggle Navigation"
+              className="p-2 text-neutral-800 hover:text-[#f25822] bg-neutral-100 border border-neutral-200"
+              aria-label="Toggle Menu"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5 text-[#f25822]" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Menu Drawer */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="sm:hidden bg-[#0e0f12] border-b border-neutral-800 px-4 pt-4 pb-6 space-y-4 font-mono text-xs uppercase tracking-widest animate-fadeIn">
-          <div className="space-y-3 pt-2">
-            {navLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block text-neutral-300 hover:text-[#f25822] py-2 border-b border-neutral-800/50"
-              >
-                {link.name}
-              </a>
-            ))}
-          </div>
+        <div className="sm:hidden bg-white border-b border-neutral-200 px-6 pt-4 pb-6 space-y-3 font-sans text-sm animate-fadeIn">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => handleNavClick(item.id)}
+              className={`block w-full text-left py-2 border-b border-neutral-100 ${
+                activeTab === item.id ? 'text-[#f25822] font-bold' : 'text-neutral-800'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
 
-          <div className="pt-2 space-y-3">
-            <div className="text-neutral-400 text-[10px]">CALGARY HEAD OFFICE</div>
+          <div className="pt-4 space-y-3">
             <a
               href={`tel:${COMPANY_INFO.phone.replace(/[^0-9]/g, '')}`}
-              className="flex items-center gap-2 text-white font-bold text-sm bg-[#15171c] p-3 border border-neutral-800"
+              className="flex items-center justify-center gap-2 text-neutral-900 font-bold text-sm bg-neutral-100 p-3 border border-neutral-200"
             >
               <Phone className="w-4 h-4 text-[#f25822]" />
               <span>{COMPANY_INFO.phone}</span>
@@ -134,9 +151,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTenderModal }) => {
                 setMobileMenuOpen(false);
                 onOpenTenderModal();
               }}
-              className="w-full bg-[#f25822] text-white py-3 text-center font-bold uppercase tracking-widest text-xs"
+              className="w-full bg-[#f25822] text-white py-3 text-center font-bold uppercase tracking-wider text-xs"
             >
-              START PROJECT TENDER
+              REQUEST TENDER ESTIMATE
             </button>
           </div>
         </div>
@@ -144,3 +161,4 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTenderModal }) => {
     </header>
   );
 };
+
