@@ -1,0 +1,785 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { 
+  SiteContentData, 
+  CompanyDetails, 
+  Project, 
+  ServiceItem, 
+  IndustryItem, 
+  HeroSlide, 
+  HomeCopy, 
+  AboutCopy, 
+  StorageSettings,
+  EmailTemplateSettings 
+} from '../types';
+import { 
+  COMPANY_DETAILS, 
+  FEATURED_PROJECTS, 
+  SERVICES_LIST, 
+  INDUSTRIES_LIST 
+} from '../data/siteData';
+import { db, auth } from '../lib/firebase';
+import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
+import { 
+  signOut, 
+  onAuthStateChanged 
+} from 'firebase/auth';
+
+const FIRESTORE_DOC_PATH = 'site_content';
+const FIRESTORE_DOC_ID = 'main';
+
+export const INITIAL_HERO_SLIDES: HeroSlide[] = [
+  {
+    id: 'beltline-tech-hq',
+    image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=2400&q=85',
+    title: 'Beltline Tech Headquarters',
+    category: 'Commercial Office Fit-Out',
+    location: 'Downtown Calgary',
+    linkText: 'View Project Details'
+  },
+  {
+    id: 'foothills-industrial-distribution',
+    image: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=2400&q=85',
+    title: 'Foothills Logistics Centre',
+    category: 'Industrial Distribution Hub',
+    location: 'Foothills Park, Calgary',
+    linkText: 'View Project Details'
+  },
+  {
+    id: 'kensington-culinary-restaurant',
+    image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=2400&q=85',
+    title: 'Kensington Flagship Restaurant',
+    category: 'Hospitality & Dining Buildout',
+    location: 'Kensington NW, Calgary',
+    linkText: 'View Project Details'
+  },
+  {
+    id: 'stephen-avenue-retail',
+    image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=2400&q=85',
+    title: 'Stephen Avenue Flagship Boutique',
+    category: 'Heritage Retail Transformation',
+    location: 'Downtown Calgary',
+    linkText: 'View Project Details'
+  },
+  {
+    id: 'quarry-park-office-fitout',
+    image: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=2400&q=85',
+    title: 'Quarry Park Corporate Centre',
+    category: 'Commercial Corporate Campus',
+    location: 'Quarry Park, Calgary',
+    linkText: 'View Project Details'
+  },
+];
+
+export const INITIAL_HOME_COPY: HomeCopy = {
+  heroHeadline: 'Commercial General Contractor',
+  heroSubheadline: 'Building Better Commercial Spaces Across Calgary.',
+  heroCtaText: 'Explore Projects',
+  featuredProjectsTitle: 'Featured Projects',
+  featuredProjectsSubtitle: 'Explore our latest commercial tenant buildouts, industrial facilities, and renovations across Calgary and Alberta.',
+  servicesTitle: 'Commercial Services',
+  servicesSubtitle: 'From early pre-construction planning and landlord approvals to full tenant fit-outs and turnkey building handovers.',
+  industriesTitle: 'Industries We Serve',
+  industriesSubtitle: 'Specialized commercial general contracting across key Calgary commercial and industrial market sectors.',
+  aboutPreviewTitle: 'Craftsmanship, Transparency & Calgary Reliability',
+  aboutPreviewText1: 'TOPBUILD Construction is a premier commercial general contractor based in Calgary, Alberta. We combine the agility, personal oversight, and care of a dedicated local builder with the technical rigor and safety standards required for complex commercial builds.',
+  aboutPreviewText2: 'Whether executing full-floor downtown office fit-outs, industrial warehouse conversions, or high-end retail spaces, we deliver certainty in cost, schedule, and quality.',
+  aboutPreviewImage: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1600&q=85',
+  aboutPreviewBadge: 'Calgary Commercial Builder • Quality Guaranteed',
+  ctaTitle: 'Ready to Build Your Next Commercial Space?',
+  ctaSubtitle: 'Connect with our Calgary pre-construction and estimating team to discuss your project scope, budget models, or drawing reviews.'
+};
+
+export const INITIAL_ABOUT_COPY: AboutCopy = {
+  pageTitle: 'A Dedicated Commercial Builder Built on Trust',
+  pageSubtitle: 'TOPBUILD Construction is an established commercial general contractor serving Calgary, the Greater Calgary Area, and Edmonton with hands-on leadership and craftsmanship.',
+  leaderName: 'Direct Owner Supervision',
+  leaderTitle: 'Principal & General Contractor',
+  leaderSubtext: 'On-site leadership on every commercial build',
+  leaderQuote: '"Direct involvement, honest communication, and pride in every square foot."',
+  leaderBio1: 'Welcome to TOPBUILD Construction. As the owner and principal, my philosophy is built on a straightforward principle: commercial clients deserve direct access to the decision-makers who actually manage their project and stand behind the work.',
+  leaderBio2: 'Rather than delegating your commercial investment through layers of middlemen and bureaucracy, our leadership remains intimately involved on job sites daily across Calgary and surrounding regions. From initial budget planning and trade vetting to final municipal inspection and handover, we take personal accountability for schedule certainty, structural integrity, and architectural finish quality.',
+  leaderImage: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1200&q=85',
+  whoWeAreTitle: "Calgary's Agile & Detail-Focused General Contractor",
+  whoWeAreText1: 'Founded with a commitment to elevate commercial contracting standards in Southern and Central Alberta, TOPBUILD provides full-scope general contracting, interior fit-outs, and construction management.',
+  whoWeAreText2: 'We believe the best projects happen when clients have direct access to senior decision-makers. Unlike impersonal conglomerates where projects get lost in bureaucracy, our team is actively on site, ensuring strict adherence to schedules and finishes.',
+  whoWeAreImage: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1600&q=85',
+  missionTitle: 'To Deliver Certainty, Speed, and Quality in Every Space We Build',
+  missionText: 'Our mission is straightforward: to eliminate friction from commercial construction. We build spaces that empower businesses to thrive, while providing owners and developers with total financial and schedule transparency.',
+  missionImage: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1600&q=85',
+  whyPillars: [
+    {
+      number: '01.',
+      title: 'Direct Leadership Access',
+      description: 'You work directly with experienced construction principals who make decisions quickly without layers of red tape.'
+    },
+    {
+      number: '02.',
+      title: 'Transparent Open-Book',
+      description: 'Clear trade bidding, itemized line items, and no hidden markups so you always know where every dollar goes.'
+    },
+    {
+      number: '03.',
+      title: 'Vetted Local Sub-Trades',
+      description: "Deep relationships with Alberta's most reliable mechanical, electrical, structural, and finishing trades."
+    },
+    {
+      number: '04.',
+      title: 'Municipal Permitting',
+      description: 'In-depth familiarity with local building codes, safety inspection milestones, and rapid occupancy permit clearances.'
+    }
+  ]
+};
+
+export const INITIAL_STORAGE_SETTINGS: StorageSettings = {
+  cloudflareR2Domain: 'https://cdn.topbuildgroup.ca',
+  cloudflareBucketName: 'topbuild-media-assets',
+  cloudflareAccountId: 'cloudflare-account-id',
+  storageNotes: 'Configure Cloudflare R2 / Cloudflare Images bucket URL to easily host photos and link them here.'
+};
+
+export const INITIAL_EMAIL_TEMPLATES: EmailTemplateSettings = {
+  autoReplyEnabled: true,
+  subject: 'Thank you for contacting TOPBUILD Construction Group',
+  headline: 'TOPBUILD CONSTRUCTION GROUP',
+  subHeadline: 'General Contracting & Commercial Construction in Calgary',
+  responsePromiseText: 'Our senior estimating and project management team is reviewing your project details. We will contact you shortly to discuss schedules, budget estimates, and initial drawings.',
+  contactPhone: '(403) 907-6799',
+  contactEmail: 'info@topbuildgroup.ca',
+  officeLocation: 'Calgary, Alberta, Canada',
+  footerText: 'TOPBUILD Construction Group Ltd. • Integrity, Precision & Commercial Excellence',
+  adminNotificationSubjectPrefix: '[New Inquiry]',
+  adminRecipientEmail: 'info@topbuildgroup.ca'
+};
+
+export const INITIAL_SITE_CONTENT: SiteContentData = {
+  company: {
+    ...COMPANY_DETAILS,
+    logoType: 'default',
+    customLogoUrl: '',
+    headerCtaText: 'Get In Touch',
+    headerCtaLink: 'contact'
+  },
+  heroSlides: INITIAL_HERO_SLIDES,
+  projects: FEATURED_PROJECTS,
+  services: SERVICES_LIST,
+  industries: INDUSTRIES_LIST,
+  homeCopy: INITIAL_HOME_COPY,
+  aboutCopy: INITIAL_ABOUT_COPY,
+  storageSettings: INITIAL_STORAGE_SETTINGS,
+  emailTemplates: INITIAL_EMAIL_TEMPLATES,
+  lastUpdated: new Date().toISOString()
+};
+
+const STORAGE_KEY = 'topbuild_site_content_v2';
+const ADMIN_JWT_KEY = 'topbuild_admin_session_jwt';
+
+interface SiteContentContextType {
+  content: SiteContentData;
+  updateCompany: (company: Partial<CompanyDetails>) => void;
+  updateHeroSlides: (slides: HeroSlide[]) => void;
+  updateProjects: (projects: Project[]) => void;
+  addProject: (project: Project) => void;
+  updateProject: (id: string, project: Partial<Project>) => void;
+  deleteProject: (id: string) => void;
+  updateServices: (services: ServiceItem[]) => void;
+  updateService: (id: string, service: Partial<ServiceItem>) => void;
+  updateIndustries: (industries: IndustryItem[]) => void;
+  updateIndustry: (id: string, industry: Partial<IndustryItem>) => void;
+  updateHomeCopy: (copy: Partial<HomeCopy>) => void;
+  updateAboutCopy: (copy: Partial<AboutCopy>) => void;
+  updateStorageSettings: (settings: Partial<StorageSettings>) => void;
+  updateEmailTemplates: (templates: Partial<EmailTemplateSettings>) => void;
+  resetToDefaults: () => void;
+  exportJSON: () => string;
+  importJSON: (jsonStr: string) => boolean;
+  saveToFirestore: (customData?: SiteContentData) => Promise<boolean>;
+  
+  // Auth & Cloud state
+  currentUser: { email: string; uid: string } | null;
+  isAdminLoggedIn: boolean;
+  authLoading: boolean;
+  cloudSyncStatus: 'synced' | 'syncing' | 'error' | 'idle';
+  loginWithEmail: (email: string, pass: string) => Promise<{ success: boolean; error?: string }>;
+  changeAdminPassword: (currentPass: string, newPass: string) => Promise<{ success: boolean; error?: string }>;
+  requestPasswordResetCode: (email: string) => Promise<{ success: boolean; message?: string; verificationCode?: string; error?: string }>;
+  verifyAndResetPassword: (email: string, code: string, newPass: string) => Promise<{ success: boolean; message?: string; error?: string }>;
+  logoutAdmin: () => Promise<void>;
+}
+
+const SiteContentContext = createContext<SiteContentContextType | undefined>(undefined);
+
+export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [content, setContent] = useState<SiteContentData>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          ...INITIAL_SITE_CONTENT,
+          ...parsed,
+          company: { ...INITIAL_SITE_CONTENT.company, ...parsed.company },
+          homeCopy: { ...INITIAL_SITE_CONTENT.homeCopy, ...parsed.homeCopy },
+          aboutCopy: { ...INITIAL_SITE_CONTENT.aboutCopy, ...parsed.aboutCopy },
+          storageSettings: { ...INITIAL_SITE_CONTENT.storageSettings, ...parsed.storageSettings },
+          emailTemplates: { ...INITIAL_SITE_CONTENT.emailTemplates, ...parsed.emailTemplates },
+        };
+      }
+    } catch (e) {
+      console.warn('Failed to load CMS content from localStorage', e);
+    }
+    return INITIAL_SITE_CONTENT;
+  });
+
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
+  const [currentUser, setCurrentUser] = useState<{ email: string; uid: string } | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'synced' | 'syncing' | 'error' | 'idle'>('idle');
+
+  // Verify server-side session token on mount
+  useEffect(() => {
+    const checkSession = async () => {
+      const token = sessionStorage.getItem(ADMIN_JWT_KEY);
+      if (!token) {
+        setAuthLoading(false);
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/auth/verify', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        const data = await res.json();
+        if (res.ok && data.valid) {
+          setIsAdminLoggedIn(true);
+          setCurrentUser({
+            email: data.email || 'info@topbuildgroup.ca',
+            uid: 'admin-verified-session'
+          });
+        } else {
+          sessionStorage.removeItem(ADMIN_JWT_KEY);
+          setIsAdminLoggedIn(false);
+          setCurrentUser(null);
+        }
+      } catch (e) {
+        console.warn('Session verification error:', e);
+      } finally {
+        setAuthLoading(false);
+      }
+    };
+
+    checkSession();
+  }, []);
+
+  // Save to server backend & Firestore & local cache on every mutation
+  const persistContent = async (updatedData: SiteContentData) => {
+    // 1. Immediately cache to localStorage
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedData));
+    } catch (e) {
+      console.warn('LocalStorage error:', e);
+    }
+
+    // 2. Immediately save to server persistent store (disk)
+    try {
+      fetch('/api/content', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedData)
+      }).catch((e) => console.warn('Server content persist error:', e));
+    } catch (e) {
+      console.warn('Server sync error:', e);
+    }
+
+    // 3. Save to Firebase Firestore if logged in
+    saveToFirestore(updatedData).catch(() => {});
+  };
+
+  // Fetch initial content from server backend if available
+  useEffect(() => {
+    fetch('/api/content')
+      .then((res) => {
+        if (res.ok) return res.json();
+        return null;
+      })
+      .then((serverData) => {
+        if (serverData && serverData.company) {
+          setContent((prev) => ({
+            ...prev,
+            ...serverData,
+            company: { ...prev.company, ...(serverData.company || {}) },
+            homeCopy: { ...prev.homeCopy, ...(serverData.homeCopy || {}) },
+            aboutCopy: { ...prev.aboutCopy, ...(serverData.aboutCopy || {}) },
+            storageSettings: { ...prev.storageSettings, ...(serverData.storageSettings || {}) },
+          }));
+        }
+      })
+      .catch((err) => console.warn('Server content fetch error:', err));
+  }, []);
+
+  // Listen to Firestore real-time updates for published content
+  useEffect(() => {
+    const docRef = doc(db, FIRESTORE_DOC_PATH, FIRESTORE_DOC_ID);
+    
+    // First attempt a fetch or realtime subscription
+    const unsubscribe = onSnapshot(
+      docRef,
+      (docSnap) => {
+        if (docSnap.exists()) {
+          const cloudData = docSnap.data() as SiteContentData;
+          setContent((prev) => ({
+            ...prev,
+            ...cloudData,
+            company: { ...prev.company, ...(cloudData.company || {}) },
+            homeCopy: { ...prev.homeCopy, ...(cloudData.homeCopy || {}) },
+            aboutCopy: { ...prev.aboutCopy, ...(cloudData.aboutCopy || {}) },
+            storageSettings: { ...prev.storageSettings, ...(cloudData.storageSettings || {}) },
+          }));
+          setCloudSyncStatus('synced');
+          // Update local & server cache
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudData));
+            fetch('/api/content', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(cloudData)
+            }).catch(() => {});
+          } catch (e) {
+            console.warn('Failed to cache cloud data', e);
+          }
+        } else {
+          // Document does not exist in Firestore yet -> automatically seed it to Firestore
+          setCloudSyncStatus('syncing');
+          setDoc(docRef, {
+            ...content,
+            lastUpdated: new Date().toISOString(),
+            updatedBy: 'initial_seed'
+          }, { merge: true })
+            .then(() => {
+              setCloudSyncStatus('synced');
+            })
+            .catch((err) => {
+              console.warn('Initial Firestore seed warning:', err);
+              setCloudSyncStatus('idle');
+            });
+        }
+      },
+      (error) => {
+        console.warn('Firestore snapshot listener warning:', error.message);
+        setCloudSyncStatus('error');
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  // Persist directly to Firebase Firestore
+  const saveToFirestore = async (customData?: SiteContentData): Promise<boolean> => {
+    const dataToSave = customData || content;
+    setCloudSyncStatus('syncing');
+    try {
+      const docRef = doc(db, FIRESTORE_DOC_PATH, FIRESTORE_DOC_ID);
+      await setDoc(docRef, {
+        ...dataToSave,
+        lastUpdated: new Date().toISOString(),
+        updatedBy: currentUser?.email || 'admin'
+      }, { merge: true });
+      setCloudSyncStatus('synced');
+      return true;
+    } catch (err: any) {
+      console.error('Failed to save content to Firestore:', err);
+      setCloudSyncStatus('error');
+      return false;
+    }
+  };
+
+  const updateCompany = (partial: Partial<CompanyDetails>) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        company: { ...prev.company, ...partial },
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateHeroSlides = (slides: HeroSlide[]) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        heroSlides: slides,
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateProjects = (projects: Project[]) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        projects,
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const addProject = (project: Project) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        projects: [project, ...prev.projects],
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateProject = (id: string, partial: Partial<Project>) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        projects: prev.projects.map((p) => (p.id === id ? { ...p, ...partial } : p)),
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const deleteProject = (id: string) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        projects: prev.projects.filter((p) => p.id !== id),
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateServices = (services: ServiceItem[]) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        services,
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateService = (id: string, partial: Partial<ServiceItem>) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        services: prev.services.map((s) => (s.id === id ? { ...s, ...partial } : s)),
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateIndustries = (industries: IndustryItem[]) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        industries,
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateIndustry = (id: string, partial: Partial<IndustryItem>) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        industries: prev.industries.map((i) => (i.id === id ? { ...i, ...partial } : i)),
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateHomeCopy = (partial: Partial<HomeCopy>) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        homeCopy: { ...prev.homeCopy, ...partial },
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateAboutCopy = (partial: Partial<AboutCopy>) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        aboutCopy: { ...prev.aboutCopy, ...partial },
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateStorageSettings = (partial: Partial<StorageSettings>) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        storageSettings: { ...prev.storageSettings, ...partial },
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateEmailTemplates = (partial: Partial<EmailTemplateSettings>) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        emailTemplates: { ...prev.emailTemplates, ...partial },
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const resetToDefaults = () => {
+    setContent(INITIAL_SITE_CONTENT);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      fetch('/api/content', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(INITIAL_SITE_CONTENT)
+      }).catch(() => {});
+    } catch (e) {
+      console.warn(e);
+    }
+    saveToFirestore(INITIAL_SITE_CONTENT).catch(() => {});
+  };
+
+  const exportJSON = () => {
+    return JSON.stringify(content, null, 2);
+  };
+
+  const importJSON = (jsonStr: string): boolean => {
+    try {
+      const parsed = JSON.parse(jsonStr);
+      if (parsed && parsed.company && Array.isArray(parsed.projects)) {
+        const fullContent: SiteContentData = {
+          ...INITIAL_SITE_CONTENT,
+          ...parsed,
+          lastUpdated: new Date().toISOString()
+        };
+        setContent(fullContent);
+        persistContent(fullContent);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      console.error('Invalid JSON import', e);
+      return false;
+    }
+  };
+
+  // Admin Password Login (Secure Server-Side Verification)
+  const loginWithEmail = async (email: string, pass: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password: pass.trim() })
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        return {
+          success: false,
+          error: data.error || '비밀번호가 올바르지 않습니다.'
+        };
+      }
+
+      // Store server signed JWT session token
+      sessionStorage.setItem(ADMIN_JWT_KEY, data.token);
+      setIsAdminLoggedIn(true);
+      setCurrentUser({
+        email: data.user?.email || email.trim(),
+        uid: 'admin-session'
+      });
+
+      // Synchronize with Firestore
+      try {
+        await saveToFirestore();
+      } catch (e) {
+        console.warn('Firestore initial sync on login:', e);
+      }
+
+      return { success: true };
+    } catch (err: any) {
+      return {
+        success: false,
+        error: '서버 인증 연결에 실패했습니다. 다시 시도해 주세요.'
+      };
+    }
+  };
+
+  const changeAdminPassword = async (currentPass: string, newPass: string): Promise<{ success: boolean; error?: string }> => {
+    const token = sessionStorage.getItem(ADMIN_JWT_KEY);
+    if (!token) {
+      return { success: false, error: '로그인 세션이 유효하지 않습니다.' };
+    }
+
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          currentPassword: currentPass.trim(),
+          newPassword: newPass.trim()
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        return { success: false, error: data.error || '비밀번호 변경에 실패했습니다.' };
+      }
+
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: '서버 오류로 인해 비밀번호를 변경하지 못했습니다.' };
+    }
+  };
+
+  // Request 6-digit password recovery code for info@topbuildgroup.ca
+  const requestPasswordResetCode = async (email: string): Promise<{ success: boolean; message?: string; verificationCode?: string; error?: string }> => {
+    try {
+      const res = await fetch('/api/auth/forgot-password/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        return { success: false, error: data.error || '인증 코드 발급에 실패했습니다.' };
+      }
+      return {
+        success: true,
+        message: data.message,
+        verificationCode: data.verificationCode
+      };
+    } catch (err) {
+      return { success: false, error: '서버 연결에 실패했습니다. 다시 시도해주세요.' };
+    }
+  };
+
+  // Verify 6-digit code and set new password
+  const verifyAndResetPassword = async (email: string, code: string, newPass: string): Promise<{ success: boolean; message?: string; error?: string }> => {
+    try {
+      const res = await fetch('/api/auth/forgot-password/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          code: code.trim(),
+          newPassword: newPass.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        return { success: false, error: data.error || '비밀번호 재설정에 실패했습니다.' };
+      }
+
+      // Store new valid session and log in automatically
+      if (data.token) {
+        sessionStorage.setItem(ADMIN_JWT_KEY, data.token);
+        setIsAdminLoggedIn(true);
+        setCurrentUser({
+          email: data.user?.email || email.trim(),
+          uid: 'admin-reset-session'
+        });
+      }
+
+      return { success: true, message: data.message };
+    } catch (err) {
+      return { success: false, error: '서버 연결에 실패했습니다. 다시 시도해주세요.' };
+    }
+  };
+
+  const logoutAdmin = async () => {
+    sessionStorage.removeItem(ADMIN_JWT_KEY);
+    setIsAdminLoggedIn(false);
+    setCurrentUser(null);
+    try {
+      await signOut(auth);
+    } catch (e) {
+      console.warn('Sign out error', e);
+    }
+  };
+
+  return (
+    <SiteContentContext.Provider
+      value={{
+        content,
+        updateCompany,
+        updateHeroSlides,
+        updateProjects,
+        addProject,
+        updateProject,
+        deleteProject,
+        updateServices,
+        updateService,
+        updateIndustries,
+        updateIndustry,
+        updateHomeCopy,
+        updateAboutCopy,
+        updateStorageSettings,
+        updateEmailTemplates,
+        resetToDefaults,
+        exportJSON,
+        importJSON,
+        saveToFirestore,
+        currentUser,
+        isAdminLoggedIn,
+        authLoading,
+        cloudSyncStatus,
+        loginWithEmail,
+        changeAdminPassword,
+        requestPasswordResetCode,
+        verifyAndResetPassword,
+        logoutAdmin
+      }}
+    >
+      {children}
+    </SiteContentContext.Provider>
+  );
+};
+
+export const useSiteContent = () => {
+  const context = useContext(SiteContentContext);
+  if (!context) {
+    throw new Error('useSiteContent must be used within a SiteContentProvider');
+  }
+  return context;
+};

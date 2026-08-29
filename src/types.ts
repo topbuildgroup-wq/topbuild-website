@@ -1,77 +1,158 @@
-export type ServiceSector = 'base-building' | 'tenant-improvements' | 'industrial' | 'retail' | 'pre-construction';
+export type NavPage = 'home' | 'about' | 'projects' | 'services' | 'industries' | 'contact' | 'admin';
 
-export interface CommercialService {
+export interface Project {
   id: string;
-  number: string;
-  sector: ServiceSector;
   title: string;
-  shortDesc: string;
-  fullDesc: string;
-  keyDeliverables: string[];
-  typicalTimeline: string;
-  typicalSqFt: string;
-  subTradesManaged: string[];
-  image: string;
+  category: 'Tenant Improvements' | 'Office' | 'Retail' | 'Restaurant' | 'Industrial' | 'Commercial Renovation' | string;
+  location: string;
+  description: string;
+  scopeOfWork: string[];
+  heroImage: string;
+  gallery: string[];
+  sqFt?: string;
+  featured?: boolean;
 }
 
-export interface CommercialProject {
+export interface ServiceItem {
   id: string;
   title: string;
-  clientCategory: string;
-  sector: ServiceSector;
-  location: string;
-  sqFt: string;
-  completionYear: string;
-  budgetBand: string;
+  shortDescription: string;
+  fullDescription: string;
+  image: string;
+  benefits: string[];
+  icon: string;
+}
+
+export interface IndustryItem {
+  id: string;
+  title: string;
+  tagline: string;
+  shortDescription: string;
+  fullDescription: string;
   heroImage: string;
-  galleryImages: string[];
-  scopeHighlights: string[];
-  architect: string;
-  challengeSolution: {
-    challenge: string;
-    solution: string;
+  gallery: string[];
+  typicalScopes: string[];
+  keyConsiderations: string[];
+}
+
+export interface HeroSlide {
+  id: string;
+  image: string;
+  title: string;
+  category: string;
+  location: string;
+  linkText?: string;
+}
+
+export interface CompanyDetails {
+  name: string;
+  tagline: string;
+  subheadline: string;
+  phone: string;
+  email: string;
+  address: string;
+  hours: {
+    weekday: string;
+    saturday: string;
+    sunday: string;
   };
-  keyMetrics: {
-    label: string;
-    value: string;
+  social: {
+    instagram: string;
+    facebook: string;
+    linkedin?: string;
+    youtube?: string;
+  };
+  logoType: 'default' | 'custom_image' | 'text_only';
+  customLogoUrl?: string;
+  customLogoDarkBgUrl?: string;
+  customLogoLightBgUrl?: string;
+  footerLogoType?: 'default' | 'custom_image' | 'text_only';
+  customFooterLogoUrl?: string;
+  headerCtaText?: string;
+  headerCtaLink?: NavPage;
+}
+
+export interface HomeCopy {
+  heroHeadline: string;
+  heroSubheadline: string;
+  heroCtaText: string;
+  featuredProjectsTitle: string;
+  featuredProjectsSubtitle: string;
+  servicesTitle: string;
+  servicesSubtitle: string;
+  industriesTitle: string;
+  industriesSubtitle: string;
+  aboutPreviewTitle: string;
+  aboutPreviewText1: string;
+  aboutPreviewText2: string;
+  aboutPreviewImage: string;
+  aboutPreviewBadge: string;
+  ctaTitle: string;
+  ctaSubtitle: string;
+}
+
+export interface AboutCopy {
+  pageTitle: string;
+  pageSubtitle: string;
+  leaderName: string;
+  leaderTitle: string;
+  leaderSubtext: string;
+  leaderQuote: string;
+  leaderBio1: string;
+  leaderBio2: string;
+  leaderImage: string;
+  whoWeAreTitle: string;
+  whoWeAreText1: string;
+  whoWeAreText2: string;
+  whoWeAreImage: string;
+  missionTitle: string;
+  missionText: string;
+  missionImage: string;
+  whyPillars: {
+    number: string;
+    title: string;
+    description: string;
   }[];
 }
 
-export interface ProcessStep {
-  number: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  keyOutputs: string[];
-  durationEstimate: string;
+export interface StorageSettings {
+  cloudflareR2Domain: string;
+  cloudflareBucketName: string;
+  cloudflareAccountId: string;
+  storageNotes: string;
 }
 
-export interface EstimatorInputs {
-  projectType: ServiceSector;
-  sqFt: number;
-  finishLevel: 'standard' | 'executive' | 'custom-flagship';
-  hasDemolition: boolean;
-  timelineUrgency: 'standard' | 'expedited';
+export interface EmailTemplateSettings {
+  autoReplyEnabled: boolean;
+  subject: string;
+  headline: string;
+  subHeadline: string;
+  responsePromiseText: string;
+  contactPhone: string;
+  contactEmail: string;
+  officeLocation: string;
+  footerText: string;
+  adminNotificationSubjectPrefix: string;
+  adminRecipientEmail: string;
 }
 
-export interface EstimatorResult {
-  minCost: number;
-  maxCost: number;
-  costPerSqFtRange: string;
-  estimatedWeeks: number;
-  requiredPermits: string[];
+export interface SiteContentData {
+  company: CompanyDetails;
+  heroSlides: HeroSlide[];
+  projects: Project[];
+  services: ServiceItem[];
+  industries: IndustryItem[];
+  homeCopy: HomeCopy;
+  aboutCopy: AboutCopy;
+  storageSettings: StorageSettings;
+  emailTemplates: EmailTemplateSettings;
+  lastUpdated: string;
 }
 
-export interface TenderFormData {
-  fullName: string;
-  companyName: string;
+export interface ContactSubmission {
+  name: string;
   email: string;
   phone: string;
   projectType: string;
-  siteAddress: string;
-  targetStartDate: string;
-  estimatedBudget: string;
-  approxSqFt: string;
-  projectNotes: string;
-  attachmentName?: string;
+  message: string;
 }

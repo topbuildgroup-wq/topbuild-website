@@ -1,0 +1,48 @@
+{
+  "entities": {
+    "site_content": {
+      "title": "Site Content Document",
+      "description": "Stores the dynamic CMS data for TOPBUILD Construction, including branding, hero slides, projects, services, and copy.",
+      "properties": {
+        "company": { "type": "object", "description": "Company contact info, address, phone, email, and social links" },
+        "heroSlides": { "type": "array", "description": "List of hero slider slides" },
+        "projects": { "type": "array", "description": "List of commercial projects in portfolio" },
+        "services": { "type": "array", "description": "List of commercial construction services" },
+        "industries": { "type": "array", "description": "List of industry sectors" },
+        "homeCopy": { "type": "object", "description": "Headlines and text for home page" },
+        "aboutCopy": { "type": "object", "description": "Copy and leadership bio for about page" },
+        "storageSettings": { "type": "object", "description": "Storage configuration for assets" },
+        "lastUpdated": { "type": "string", "description": "ISO timestamp of last update" },
+        "updatedBy": { "type": "string", "description": "Admin UID or email who performed the update" }
+      },
+      "required": ["company", "projects", "services", "industries", "lastUpdated"]
+    },
+    "admin_audit_logs": {
+      "title": "Admin Audit Logs",
+      "description": "Security logs tracking admin logins and modifications.",
+      "properties": {
+        "timestamp": { "type": "string", "description": "ISO timestamp" },
+        "adminEmail": { "type": "string", "description": "Admin email address" },
+        "action": { "type": "string", "description": "Action performed (login, update_content, reset)" },
+        "details": { "type": "string", "description": "Summary of changes" }
+      },
+      "required": ["timestamp", "adminEmail", "action"]
+    }
+  },
+  "firestore": {
+    "/site_content/{docId}": {
+      "entity": "site_content",
+      "rules": {
+        "read": "true",
+        "write": "request.auth != null"
+      }
+    },
+    "/admin_audit_logs/{logId}": {
+      "entity": "admin_audit_logs",
+      "rules": {
+        "read": "request.auth != null",
+        "write": "request.auth != null"
+      }
+    }
+  }
+}

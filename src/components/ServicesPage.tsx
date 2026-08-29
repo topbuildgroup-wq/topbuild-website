@@ -1,150 +1,178 @@
-import React, { useState } from 'react';
-import { SERVICES } from '../data/mockData';
-import { CommercialService } from '../types';
-import { CheckCircle2, ArrowUpRight, ChevronRight, Clock, Maximize2, Users, FileText } from 'lucide-react';
+import React from 'react';
+import { NavPage } from '../types';
+import { useSiteContent } from '../context/SiteContentContext';
+import { CheckCircle2, ArrowRight, HardHat, Building2, Hammer, ClipboardCheck } from 'lucide-react';
 
 interface ServicesPageProps {
-  onOpenTenderWithService: (serviceName: string) => void;
+  onNavigate: (page: NavPage) => void;
+  onContactForService?: (serviceTitle: string) => void;
 }
 
-export const ServicesPage: React.FC<ServicesPageProps> = ({ onOpenTenderWithService }) => {
-  const [activeServiceId, setActiveServiceId] = useState<string>(SERVICES[0].id);
+export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, onContactForService }) => {
+  const { content } = useSiteContent();
+  const servicesList = content.services;
 
-  const selectedService = SERVICES.find((s) => s.id === activeServiceId) || SERVICES[0];
+  const getServiceIcon = (iconName: string) => {
+    switch (iconName) {
+      case 'HardHat':
+        return <HardHat className="w-8 h-8 text-[#F26B21]" />;
+      case 'Building2':
+        return <Building2 className="w-8 h-8 text-[#F26B21]" />;
+      case 'Hammer':
+        return <Hammer className="w-8 h-8 text-[#F26B21]" />;
+      case 'ClipboardCheck':
+      default:
+        return <ClipboardCheck className="w-8 h-8 text-[#F26B21]" />;
+    }
+  };
 
   return (
-    <div className="pt-24 pb-20 bg-[#f8f9fa] min-h-screen">
-      {/* Header */}
-      <div className="bg-white border-b border-neutral-200 py-12 sm:py-16">
+    <div className="w-full bg-white pt-24">
+      {/* Page Header */}
+      <section className="py-10 lg:py-12 bg-[#F5F5F5] border-b border-neutral-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-[#f25822] font-mono text-xs uppercase tracking-widest font-bold mb-2">
-            [ SERVICES / CAPABILITIES ]
+          <div className="max-w-3xl space-y-2">
+            <span className="text-[#F26B21] text-xs font-bold uppercase tracking-wider block">
+              What We Do
+            </span>
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#111111] leading-tight">
+              Commercial Construction Services
+            </h1>
+            <p className="text-base sm:text-lg text-neutral-600 leading-relaxed pt-1">
+              Turnkey construction delivery across Calgary—combining engineering precision, skilled trade coordination, and proactive project management.
+            </p>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-[#111111] tracking-tight font-display">
-            Commercial Divisions
-          </h1>
-          <p className="mt-3 text-neutral-600 max-w-3xl text-base leading-relaxed">
-            TOPBUILD delivers full-spectrum general contracting and pre-construction management for Calgary commercial landlords, asset managers, corporate tenants, and industrial operators.
-          </p>
         </div>
-      </div>
+      </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Left Division Menu */}
-          <div className="lg:col-span-4 space-y-3">
-            <div className="text-xs font-mono uppercase tracking-widest text-neutral-500 font-bold mb-2 px-1">
-              Select Construction Division
-            </div>
-            {SERVICES.map((service) => {
-              const isActive = service.id === activeServiceId;
-              return (
-                <button
-                  key={service.id}
-                  onClick={() => setActiveServiceId(service.id)}
-                  className={`w-full text-left p-5 transition-all border flex items-center justify-between group ${
-                    isActive
-                      ? 'bg-[#111111] text-white border-[#111111] shadow-md'
-                      : 'bg-white text-neutral-800 border-neutral-200 hover:border-neutral-400'
+      {/* Services List Breakdown */}
+      <section className="py-10 lg:py-12 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 lg:space-y-16">
+          {servicesList.map((service, index) => {
+            const isEven = index % 2 === 1;
+
+            return (
+              <div
+                key={service.id}
+                id={service.id}
+                className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center"
+              >
+                {/* Visual Image Column */}
+                <div
+                  className={`lg:col-span-6 ${
+                    isEven ? 'lg:order-2' : 'lg:order-1'
                   }`}
                 >
-                  <div className="space-y-1">
-                    <div className="font-mono text-[11px] text-[#f25822] font-bold">
-                      {service.number}
-                    </div>
-                    <div className="font-bold text-sm font-display">{service.title}</div>
-                    <div className={`text-xs font-mono line-clamp-1 ${isActive ? 'text-neutral-300' : 'text-neutral-500'}`}>
-                      {service.shortDesc}
+                  <div className="relative aspect-[16/11] bg-neutral-100 rounded-sm overflow-hidden shadow-md">
+                    <img
+                      src={service.image}
+                      alt={service.title}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                    <div className="absolute top-4 left-4 bg-white/95 text-[#111111] text-xs font-semibold px-3 py-1.5 rounded-sm uppercase tracking-wider backdrop-blur-xs shadow-xs">
+                      0{index + 1} / Commercial
                     </div>
                   </div>
-                  <ChevronRight
-                    className={`w-4 h-4 shrink-0 transition-transform ${
-                      isActive ? 'text-[#f25822] translate-x-1' : 'text-neutral-400 group-hover:text-neutral-800'
-                    }`}
-                  />
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Right Service Detail Panel */}
-          <div className="lg:col-span-8 bg-white border border-neutral-200 p-6 sm:p-10 shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between border-b border-neutral-200 pb-6 mb-6">
-                <div>
-                  <span className="text-[#f25822] font-mono text-xs uppercase font-bold tracking-widest">
-                    {selectedService.number} / DIVISION SPECIFICATION
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#111111] font-display mt-1">
-                    {selectedService.title}
-                  </h2>
                 </div>
-              </div>
 
-              {/* Division Overview Spec Box */}
-              <div className="mb-8 p-6 bg-neutral-900 text-white border border-neutral-800 font-mono text-xs space-y-3">
-                <div className="flex items-center justify-between text-[#f25822] font-bold text-[11px] uppercase tracking-wider">
-                  <span>DIVISION SPECIFICATION & MUNICIPAL COMPLIANCE</span>
-                  <span>CALGARY REGION</span>
-                </div>
-                <p className="text-neutral-300 font-sans text-xs leading-relaxed">
-                  Full general contracting scope covering pre-construction estimating, City of Calgary trade permits, Red Seal site supervision, and Alberta COR safety governance.
-                </p>
-              </div>
-
-              {/* Detail Paragraphs */}
-              <div className="space-y-4 text-sm text-neutral-700 leading-relaxed mb-8">
-                <p>{selectedService.fullDesc}</p>
-                <p className="text-xs text-neutral-500 italic bg-neutral-50 p-4 border-l-2 border-[#f25822]">
-                  "TOPBUILD handles all city permitting, architectural coordination, sub-trade oversight, safety COR protocols, and landlord sign-offs from day zero to occupancy turn-over."
-                </p>
-              </div>
-
-              {/* Core Deliverables Grid */}
-              <div className="mb-8">
-                <h3 className="font-mono text-xs uppercase tracking-wider text-[#111111] font-bold mb-4 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#f25822]" />
-                  DIVISION SCOPE & DELIVERABLES
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {selectedService.keyDeliverables.map((item, idx) => (
-                    <div key={idx} className="bg-neutral-50 p-3 border border-neutral-200 font-mono text-xs text-neutral-800 flex items-start gap-2">
-                      <span className="text-[#f25822] font-bold">›</span>
-                      <span>{item}</span>
+                {/* Content Details Column */}
+                <div
+                  className={`lg:col-span-6 space-y-4 ${
+                    isEven ? 'lg:order-1 lg:pr-6' : 'lg:order-2 lg:pl-6'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-sm bg-neutral-50 border border-neutral-200 flex items-center justify-center shrink-0">
+                      {getServiceIcon(service.icon)}
                     </div>
-                  ))}
-                </div>
-              </div>
+                    <div>
+                      <span className="text-[#F26B21] text-xs font-bold uppercase tracking-wider block">
+                        Service Division
+                      </span>
+                      <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-[#111111] tracking-tight">
+                        {service.title}
+                      </h2>
+                    </div>
+                  </div>
 
-              {/* Spec Guidelines */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-neutral-100 border border-neutral-200 font-mono text-xs mb-8">
-                <div>
-                  <div className="text-neutral-500 text-[10px] uppercase font-bold">TYPICAL TIMELINE</div>
-                  <div className="font-bold text-[#111111] mt-1">{selectedService.typicalTimeline}</div>
-                </div>
-                <div>
-                  <div className="text-neutral-500 text-[10px] uppercase font-bold">TYPICAL SCOPE SIZE</div>
-                  <div className="font-bold text-[#111111] mt-1">{selectedService.typicalSqFt}</div>
+                  <p className="text-sm sm:text-base text-neutral-700 leading-relaxed">
+                    {service.fullDescription}
+                  </p>
+
+                  {/* Benefits */}
+                  <div className="space-y-2 pt-1">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                      Key Client Benefits
+                    </h4>
+                    <div className="space-y-2">
+                      {service.benefits.map((benefit, idx) => (
+                        <div key={idx} className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-[#F26B21] shrink-0 mt-0.5" />
+                          <span className="text-xs text-neutral-700 font-medium leading-relaxed">
+                            {benefit}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Process Assurance */}
+      <section className="py-12 lg:py-14 bg-[#F5F5F5] border-t border-neutral-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white p-6 rounded-sm border border-neutral-200 space-y-2">
+              <span className="text-xs font-bold text-[#F26B21] uppercase tracking-wider">Phase 01</span>
+              <h3 className="text-base font-bold text-[#111111]">Pre-Construction Estimating</h3>
+              <p className="text-xs text-neutral-600 leading-relaxed">
+                Thorough constructability reviews, municipal permit research, and detailed budget options to validate project viability.
+              </p>
             </div>
-
-            {/* Bottom Action */}
-            <div className="border-t border-neutral-200 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="text-xs font-mono text-neutral-500">
-                Ready to review drawings or request an estimate for this division?
-              </div>
-              <button
-                onClick={() => onOpenTenderWithService(selectedService.title)}
-                className="w-full sm:w-auto bg-[#111111] hover:bg-[#f25822] text-white px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
-              >
-                <span>REQUEST TENDER FOR THIS SERVICE</span>
-                <ArrowUpRight className="w-4 h-4" />
-              </button>
+            <div className="bg-white p-6 rounded-sm border border-neutral-200 space-y-2">
+              <span className="text-xs font-bold text-[#F26B21] uppercase tracking-wider">Phase 02</span>
+              <h3 className="text-base font-bold text-[#111111]">Active Site Execution</h3>
+              <p className="text-xs text-neutral-600 leading-relaxed">
+                Full-time dedicated site superintendent, continuous safety compliance, sub-trade coordination, and weekly progress updates.
+              </p>
+            </div>
+            <div className="bg-white p-6 rounded-sm border border-neutral-200 space-y-2">
+              <span className="text-xs font-bold text-[#F26B21] uppercase tracking-wider">Phase 03</span>
+              <h3 className="text-base font-bold text-[#111111]">Occupancy & Closeout</h3>
+              <p className="text-xs text-neutral-600 leading-relaxed">
+                Calgary building inspector clearance, zero-defect punch list completion, and organized digital warranty/O&M documentation.
+              </p>
             </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* Bottom CTA */}
+      <section className="py-14 bg-[#111111] text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight">
+            Ready to mobilize your commercial project?
+          </h2>
+          <p className="text-sm sm:text-base text-neutral-300 max-w-xl mx-auto">
+            Contact our project management team in Calgary to schedule an initial consultation or site walkthrough.
+          </p>
+          <button
+            onClick={() => {
+              onNavigate('contact');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="bg-[#F26B21] hover:bg-[#d95a18] text-white text-xs font-semibold px-8 py-4 rounded-sm transition-colors inline-flex items-center gap-2 cursor-pointer"
+          >
+            <span>Contact Us Today</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </section>
     </div>
   );
 };

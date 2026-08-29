@@ -1,110 +1,168 @@
-import React, { useState } from 'react';
-import { Header } from './components/Header';
-import { HeroSection } from './components/HeroSection';
-import { EditorialStatement } from './components/EditorialStatement';
-import { FeaturedProjects } from './components/FeaturedProjects';
-import { ProjectTenderForm } from './components/ProjectTenderForm';
+import React, { useState, useEffect, useCallback } from 'react';
+import { NavPage, Project, IndustryItem } from './types';
+import { SiteContentProvider } from './context/SiteContentContext';
+import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-
-// Sub-pages / Boards
+import { HomePage } from './components/HomePage';
+import { AboutPage } from './components/AboutPage';
 import { ProjectsPage } from './components/ProjectsPage';
 import { ServicesPage } from './components/ServicesPage';
-import { AboutPage } from './components/AboutPage';
-import { ClientsPage } from './components/ClientsPage';
+import { IndustriesPage } from './components/IndustriesPage';
+import { ContactPage } from './components/ContactPage';
+import { ProjectModal } from './components/ProjectModal';
+import { IndustryModal } from './components/IndustryModal';
+import { AdminDashboard } from './components/AdminDashboard';
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState<string>('home');
-  const [tenderModalOpen, setTenderModalOpen] = useState(false);
-  const [tenderParams, setTenderParams] = useState({
-    projectType: 'tenant-improvements',
-    approxSqFt: '',
-    estimatedBudget: '',
-  });
+function getInitialPageFromUrl(): NavPage {
+  if (typeof window === 'undefined') return 'home';
 
-  const handleOpenTender = (params?: { projectType?: string; approxSqFt?: string; estimatedBudget?: string }) => {
-    if (params) {
-      setTenderParams({
-        projectType: params.projectType || 'tenant-improvements',
-        approxSqFt: params.approxSqFt || '',
-        estimatedBudget: params.estimatedBudget || '',
-      });
-    }
-    setTenderModalOpen(true);
-  };
+  const pathname = window.location.pathname.toLowerCase().replace(/^\/+|\/+$/g, '');
+  const hash = window.location.hash.toLowerCase().replace(/^#\/?|\/+$/g, '');
 
-  const handleNavigateTab = (tab: string) => {
-    setActiveTab(tab);
+  if (pathname === 'admin' || hash === 'admin') return 'admin';
+  if (pathname === 'about' || hash === 'about') return 'about';
+  if (pathname === 'projects' || hash === 'projects') return 'projects';
+  if (pathname === 'services' || hash === 'services') return 'services';
+  if (pathname === 'industries' || hash === 'industries') return 'industries';
+  if (pathname === 'contact' || hash === 'contact') return 'contact';
+
+  return 'home';
+}
+
+function AppContent() {
+  const [currentPage, setCurrentPage] = useState<NavPage>(getInitialPageFromUrl);
+  const [activeProject, setActiveProject] = useState<Project | null>(null);
+  const [activeIndustry, setActiveIndustry] = useState<IndustryItem | null>(null);
+  const [contactSubject, setContactSubject] = useState<string>('');
+
+  const handleNavigate = useCallback((page: NavPage, updateHistory = true) => {
+    setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (updateHistory && typeof window !== 'undefined') {
+      const targetPath = page === 'home' ? '/' : `/${page}`;
+      if (window.location.pathname !== targetPath && window.location.hash !== `#${page}`) {
+        window.history.pushState({ page }, '', targetPath);
+      }
+    }
+  }, []);
+
+  // Listen to browser URL changes (back/forward or user entering URL)
+  useEffect(() => {
+    const handleLocationChange = () => {
+      const detectedPage = getInitialPageFromUrl();
+      setCurrentPage(detectedPage);
+    };
+
+    window.addEventListener('popstate', handleLocationChange);
+    window.addEventListener('hashchange', handleLocationChange);
+
+    // Also support keyboard shortcut (Ctrl+Shift+A or Cmd+Shift+A) for immediate quick access
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
+        e.preventDefault();
+        handleNavigate('admin');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('hashchange', handleLocationChange);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [handleNavigate]);
+
+  const handleOpenContactWithSubject = (subject: string) => {
+    setContactSubject(subject);
+    handleNavigate('contact');
   };
+
+  if (currentPage === 'admin') {
+    return <AdminDashboard onNavigate={handleNavigate} />;
+  }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fa] text-[#111111] font-sans selection:bg-[#f25822] selection:text-white flex flex-col justify-between">
-      <div>
-        {/* Navigation Header */}
-        <Header
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          onOpenTenderModal={() => handleOpenTender()}
+    <div className="min-h-screen flex flex-col bg-white text-[#111111] antialiased selection:bg-[#F26B21] selection:text-white">
+      {/* Sticky Navigation */}
+      <Navbar currentPage={currentPage} onNavigate={handleNavigate} />
+
+      {/* Main Page Content */}
+      <main className="flex-grow">
+        {currentPage === 'home' && (
+          <HomePage
+            onNavigate={handleNavigate}
+            onSelectProject={(project) => setActiveProject(project)}
+            onSelectIndustry={(industry) => setActiveIndustry(industry)}
+          />
+        )}
+
+        {currentPage === 'about' && (
+          <AboutPage onNavigate={handleNavigate} />
+        )}
+
+        {currentPage === 'projects' && (
+          <ProjectsPage
+            onSelectProject={(project) => setActiveProject(project)}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        {currentPage === 'services' && (
+          <ServicesPage
+            onNavigate={handleNavigate}
+            onContactForService={handleOpenContactWithSubject}
+          />
+        )}
+
+        {currentPage === 'industries' && (
+          <IndustriesPage
+            onSelectIndustry={(industry) => setActiveIndustry(industry)}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        {currentPage === 'contact' && (
+          <ContactPage initialSubject={contactSubject} />
+        )}
+      </main>
+
+      {/* Global Footer */}
+      <Footer onNavigate={handleNavigate} />
+
+      {/* Project Detail Modal */}
+      {activeProject && (
+        <ProjectModal
+          project={activeProject}
+          onClose={() => setActiveProject(null)}
+          onContactForSimilar={(title) => {
+            setActiveProject(null);
+            handleOpenContactWithSubject(`Similar to ${title}`);
+          }}
         />
+      )}
 
-        {/* Tab 01: HOME / MAIN PAGE */}
-        {activeTab === 'home' && (
-          <main className="animate-fadeIn">
-            <HeroSection
-              onOpenTenderModal={() => handleOpenTender()}
-              onExploreWork={() => handleNavigateTab('projects')}
-            />
-            <EditorialStatement />
-            <FeaturedProjects onOpenTenderWithScope={(title) => handleOpenTender({ projectType: title })} />
-            <ProjectTenderForm />
-          </main>
-        )}
-
-        {/* Tab 02: WORK / PROJECTS BOARD */}
-        {activeTab === 'projects' && (
-          <main className="animate-fadeIn">
-            <ProjectsPage onOpenTenderWithScope={(title) => handleOpenTender({ projectType: title })} />
-          </main>
-        )}
-
-        {/* Tab 03: SERVICES BOARD */}
-        {activeTab === 'services' && (
-          <main className="animate-fadeIn">
-            <ServicesPage onOpenTenderWithService={(title) => handleOpenTender({ projectType: title })} />
-          </main>
-        )}
-
-        {/* Tab 04: ABOUT BOARD */}
-        {activeTab === 'about' && (
-          <main className="animate-fadeIn">
-            <AboutPage onOpenTenderModal={() => handleOpenTender()} />
-          </main>
-        )}
-
-        {/* Tab 05: CLIENTS BOARD */}
-        {activeTab === 'clients' && (
-          <main className="animate-fadeIn">
-            <ClientsPage onOpenTenderModal={() => handleOpenTender()} />
-          </main>
-        )}
-      </div>
-
-      {/* Footer */}
-      <Footer
-        onNavigateTab={handleNavigateTab}
-        onOpenTenderModal={() => handleOpenTender()}
-      />
-
-      {/* Project Tender Modal */}
-      {tenderModalOpen && (
-        <ProjectTenderForm
-          isOpenAsModal={true}
-          onCloseModal={() => setTenderModalOpen(false)}
-          initialProjectType={tenderParams.projectType}
-          initialSqFt={tenderParams.approxSqFt}
-          initialBudget={tenderParams.estimatedBudget}
+      {/* Industry Detail Modal */}
+      {activeIndustry && (
+        <IndustryModal
+          industry={activeIndustry}
+          onClose={() => setActiveIndustry(null)}
+          onContactForIndustry={(title) => {
+            setActiveIndustry(null);
+            handleOpenContactWithSubject(`${title} Commercial Construction`);
+          }}
         />
       )}
     </div>
   );
 }
+
+export function App() {
+  return (
+    <SiteContentProvider>
+      <AppContent />
+    </SiteContentProvider>
+  );
+}
+
+export default App;

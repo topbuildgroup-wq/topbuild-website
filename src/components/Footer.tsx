@@ -1,92 +1,172 @@
 import React from 'react';
+import { NavPage } from '../types';
 import { TopBuildLogo } from './TopBuildLogo';
-import { COMPANY_INFO } from '../data/mockData';
-import { MapPin, Phone, Mail, ShieldCheck, ArrowUpRight } from 'lucide-react';
+import { useSiteContent } from '../context/SiteContentContext';
+import { Instagram, Facebook, Phone, Mail, MapPin } from 'lucide-react';
 
 interface FooterProps {
-  onNavigateTab: (tab: string) => void;
-  onOpenTenderModal: () => void;
+  onNavigate: (page: NavPage) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigateTab, onOpenTenderModal }) => {
-  return (
-    <footer className="bg-[#111111] text-white border-t border-neutral-800 font-sans">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 mb-16">
-          {/* Column 1: Logo & Address */}
-          <div className="lg:col-span-5 space-y-6">
-            <button onClick={() => onNavigateTab('home')} className="inline-block focus:outline-none">
-              <TopBuildLogo variant="light" size="lg" />
-            </button>
-            <p className="text-xs text-neutral-400 max-w-md font-sans leading-relaxed">
-              TOPBUILD Construction is a premier commercial general contractor based in Calgary, Alberta. Specializing in high-performance base building, corporate tenant improvements, industrial facilities, and pre-construction management.
-            </p>
+export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+  const { content } = useSiteContent();
+  const company = content.company;
 
-            <div className="space-y-2 font-mono text-xs text-neutral-300">
-              <div className="flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-[#f25822]" />
-                <span>{COMPANY_INFO.address}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 text-[#f25822]" />
-                <span>{COMPANY_INFO.phone}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-[#f25822]" />
-                <span>{COMPANY_INFO.tenderEmail}</span>
-              </div>
+  const handleLinkClick = (page: NavPage) => {
+    onNavigate(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <footer className="bg-[#111111] text-white border-t border-neutral-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 lg:gap-8">
+          {/* Company Brand Column */}
+          <div className="lg:col-span-2 space-y-3">
+            <TopBuildLogo variant="light" position="footer" />
+            <p className="text-xs text-neutral-400 max-w-sm leading-relaxed">
+              Calgary's dedicated commercial general contractor. Delivering precision tenant fit-outs, industrial spaces, and turnkey commercial renovations with full transparency and safety excellence.
+            </p>
+            <div className="flex items-center gap-2.5 pt-1">
+              {company.social?.instagram && (
+                <a
+                  href={company.social.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  className="w-8 h-8 rounded-full bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-400 hover:text-white hover:border-[#F26B21] transition-colors"
+                >
+                  <Instagram className="w-3.5 h-3.5" />
+                </a>
+              )}
+              {company.social?.facebook && (
+                <a
+                  href={company.social.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  className="w-8 h-8 rounded-full bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-400 hover:text-white hover:border-[#F26B21] transition-colors"
+                >
+                  <Facebook className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
           </div>
 
-          {/* Column 2: Navigation */}
-          <div className="lg:col-span-2 space-y-4 font-mono text-xs uppercase tracking-widest">
-            <div className="text-[#f25822] font-bold">[ BOARDS / PAGES ]</div>
-            <ul className="space-y-2.5 text-neutral-400">
-              <li><button onClick={() => onNavigateTab('home')} className="hover:text-white transition-colors">01 / Home</button></li>
-              <li><button onClick={() => onNavigateTab('projects')} className="hover:text-white transition-colors">02 / Projects Board</button></li>
-              <li><button onClick={() => onNavigateTab('services')} className="hover:text-white transition-colors">03 / Services Board</button></li>
-              <li><button onClick={() => onNavigateTab('about')} className="hover:text-white transition-colors">04 / About Board</button></li>
-              <li><button onClick={() => onNavigateTab('clients')} className="hover:text-white transition-colors">05 / Clients Board</button></li>
+          {/* Quick Links */}
+          <div className="space-y-2.5">
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+              Navigation
+            </h4>
+            <ul className="space-y-1.5 text-xs">
+              <li>
+                <button
+                  onClick={() => handleLinkClick('home')}
+                  className="text-neutral-300 hover:text-[#F26B21] transition-colors cursor-pointer"
+                >
+                  Home
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => handleLinkClick('about')}
+                  className="text-neutral-300 hover:text-[#F26B21] transition-colors cursor-pointer"
+                >
+                  About Us
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => handleLinkClick('projects')}
+                  className="text-neutral-300 hover:text-[#F26B21] transition-colors cursor-pointer"
+                >
+                  Projects Portfolio
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => handleLinkClick('services')}
+                  className="text-neutral-300 hover:text-[#F26B21] transition-colors cursor-pointer"
+                >
+                  Services
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => handleLinkClick('industries')}
+                  className="text-neutral-300 hover:text-[#F26B21] transition-colors cursor-pointer"
+                >
+                  Industries
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => handleLinkClick('contact')}
+                  className="text-neutral-300 hover:text-[#F26B21] transition-colors cursor-pointer"
+                >
+                  Contact
+                </button>
+              </li>
             </ul>
           </div>
 
-          {/* Column 3: Commercial Sectors */}
-          <div className="lg:col-span-3 space-y-4 font-mono text-xs uppercase tracking-widest">
-            <div className="text-[#f25822] font-bold">[ COMMERCIAL DIVISIONS ]</div>
-            <ul className="space-y-2.5 text-neutral-400">
-              <li><button onClick={() => onNavigateTab('services')} className="hover:text-white transition-colors">Tenant Improvements</button></li>
-              <li><button onClick={() => onNavigateTab('services')} className="hover:text-white transition-colors">Base Building & Shell</button></li>
-              <li><button onClick={() => onNavigateTab('services')} className="hover:text-white transition-colors">Industrial & Logistics</button></li>
-              <li><button onClick={() => onNavigateTab('services')} className="hover:text-white transition-colors">Retail & Hospitality</button></li>
-              <li><button onClick={() => onNavigateTab('services')} className="hover:text-white transition-colors">Pre-Construction</button></li>
+          {/* Services Column */}
+          <div className="space-y-2.5">
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+              Commercial Services
+            </h4>
+            <ul className="space-y-1.5 text-xs text-neutral-300">
+              {content.services.map((srv) => (
+                <li key={srv.id}>
+                  <button
+                    onClick={() => handleLinkClick('services')}
+                    className="hover:text-[#F26B21] transition-colors text-left cursor-pointer"
+                  >
+                    {srv.title}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Column 4: Sub-Trade Portal */}
-          <div className="lg:col-span-2 space-y-4 font-mono text-xs uppercase tracking-widest">
-            <div className="text-[#f25822] font-bold">[ SUB-TRADES ]</div>
-            <p className="text-[11px] text-neutral-400 normal-case leading-snug">
-              Qualified Calgary sub-contractors interested in joining TOPBUILD tender lists:
-            </p>
-            <button
-              onClick={onOpenTenderModal}
-              className="inline-flex items-center gap-1.5 text-xs text-white bg-neutral-900 hover:bg-[#f25822] p-2.5 border border-neutral-800 transition-colors w-full justify-between"
-            >
-              <span>SUB-TRADE PORTAL</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-[#f25822] hover:text-white" />
-            </button>
+          {/* Contact Details Column */}
+          <div className="space-y-2.5">
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+              Headquarters
+            </h4>
+            <div className="space-y-2 text-xs text-neutral-300">
+              <div className="flex items-start gap-2">
+                <MapPin className="w-3.5 h-3.5 text-[#F26B21] shrink-0 mt-0.5" />
+                <span>{company.address}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Phone className="w-3.5 h-3.5 text-[#F26B21] shrink-0" />
+                <a href={`tel:${company.phone}`} className="hover:text-white transition-colors">
+                  {company.phone}
+                </a>
+              </div>
+              <div className="flex items-center gap-2">
+                <Mail className="w-3.5 h-3.5 text-[#F26B21] shrink-0" />
+                <a href={`mailto:${company.email}`} className="hover:text-white transition-colors">
+                  {company.email}
+                </a>
+              </div>
+              <div className="pt-1 text-[11px] text-neutral-500">
+                {company.hours.weekday}
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 border-t border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[11px] text-neutral-500 uppercase tracking-wider">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#f25822]" />
-            <span>ALBERTA COR SAFETY CERTIFIED | {COMPANY_INFO.corNumber}</span>
-          </div>
-
-          <div>
-            © 2026 TOPBUILD CONSTRUCTION GROUP. ALL RIGHTS RESERVED. CALGARY, AB.
+        <div className="mt-8 pt-5 border-t border-neutral-800/80 flex flex-col sm:flex-row items-center justify-between text-[11px] text-neutral-500 gap-3">
+          <p>© {new Date().getFullYear()} {company.name}. All rights reserved.</p>
+          <div className="flex items-center gap-4">
+            <span>Calgary Commercial General Contractor</span>
+            <span>•</span>
+            <button onClick={() => handleLinkClick('contact')} className="hover:text-neutral-300 cursor-pointer">
+              Inquire
+            </button>
           </div>
         </div>
       </div>

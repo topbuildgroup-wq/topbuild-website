@@ -1,139 +1,85 @@
 import React from 'react';
+import { useSiteContent } from '../context/SiteContentContext';
 
 interface TopBuildLogoProps {
-  variant?: 'light' | 'dark' | 'mark-only';
+  variant?: 'light' | 'dark';
+  position?: 'header' | 'footer';
   className?: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
-export const TopBuildLogo: React.FC<TopBuildLogoProps> = ({
-  variant = 'light',
-  className = '',
-  size = 'md',
-}) => {
-  // Determine text color based on variant
-  // 'light' = white text for dark background
-  // 'dark' = dark text for light background
-  const topColor = variant === 'dark' ? '#18181b' : '#ffffff';
-  const buildColor = '#f25822'; // Brand Orange
-  const constrColor = variant === 'dark' ? '#3f3f46' : '#d4d4d8';
+export const TopBuildLogo: React.FC<TopBuildLogoProps> = ({ variant = 'dark', position = 'header', className = '' }) => {
+  const isLight = variant === 'light'; // isLight === true means white/light elements on dark bg
+  const { content } = useSiteContent();
+  const company = content.company;
 
-  const scaleMap = {
-    sm: 'h-7',
-    md: 'h-9',
-    lg: 'h-12',
-    xl: 'h-16',
-  };
+  const isFooter = position === 'footer';
+  const logoType = isFooter 
+    ? (company.footerLogoType || company.logoType || 'default') 
+    : (company.logoType || 'default');
 
-  if (variant === 'mark-only') {
+  // Select appropriate custom image URL based on surface and background tone
+  let customUrl: string | undefined;
+  if (isFooter) {
+    customUrl = company.customFooterLogoUrl || company.customLogoDarkBgUrl || company.customLogoUrl;
+  } else {
+    if (isLight) {
+      // Dark background surface (e.g. Hero transparent navbar) -> Light/White logo
+      customUrl = company.customLogoDarkBgUrl || company.customLogoUrl;
+    } else {
+      // Light background surface (e.g. Scrolled white navbar or white page) -> Dark logo
+      customUrl = company.customLogoLightBgUrl || company.customLogoUrl;
+    }
+  }
+
+  if (logoType === 'custom_image' && customUrl) {
     return (
-      <div className={`inline-flex items-center ${className}`}>
-        <svg
-          viewBox="0 0 100 115"
-          className={scaleMap[size]}
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          {/* Hexagon Outer Frame Left Segment (Dark/White) */}
-          <path
-            d="M50 4 L10 27 L10 88 L50 111"
-            stroke={topColor}
-            strokeWidth="7"
-            strokeLinecap="square"
-            strokeLinejoin="miter"
-          />
-          {/* Hexagon Outer Frame Right Segment (Orange) */}
-          <path
-            d="M50 4 L90 27 L90 88 L50 111"
-            stroke={buildColor}
-            strokeWidth="7"
-            strokeLinecap="square"
-            strokeLinejoin="miter"
-          />
+      <div className={`flex items-center select-none ${className}`}>
+        <img
+          src={customUrl}
+          alt={company.name}
+          className="h-8 max-w-[200px] object-contain"
+          onError={(e) => {
+            // Fallback if custom image fails to load
+            e.currentTarget.style.display = 'none';
+          }}
+        />
+      </div>
+    );
+  }
 
-          {/* Letter T (Left Side) */}
-          <path
-            d="M22 36 H44 M33 36 V80"
-            stroke={topColor}
-            strokeWidth="9"
-            strokeLinecap="square"
-            strokeLinejoin="miter"
-          />
-
-          {/* Letter B (Right Side) */}
-          <path
-            d="M48 36 H68 C76 36 80 40 80 47 C80 53 75 57 68 57 H48 M48 57 H70 C79 57 84 62 84 70 C84 78 78 80 69 80 H48 V36"
-            stroke={buildColor}
-            strokeWidth="9"
-            strokeLinecap="square"
-            strokeLinejoin="miter"
-          />
-        </svg>
+  if (logoType === 'text_only') {
+    return (
+      <div className={`flex flex-col leading-none select-none ${className}`}>
+        <span className={`text-[18px] font-extrabold tracking-tight ${isLight ? 'text-white' : 'text-[#111111]'}`}>
+          {company.name ? company.name.split(' ')[0] : 'TOPBUILD'}
+        </span>
+        <span className={`text-[9px] font-semibold tracking-[0.2em] uppercase mt-0.5 ${isLight ? 'text-neutral-300' : 'text-neutral-500'}`}>
+          {company.name && company.name.split(' ').slice(1).join(' ') ? company.name.split(' ').slice(1).join(' ') : 'CONSTRUCTION'}
+        </span>
       </div>
     );
   }
 
   return (
-    <div className={`inline-flex items-center gap-3.5 select-none ${className}`}>
-      {/* Icon Mark */}
-      <svg
-        viewBox="0 0 100 115"
-        className={`${scaleMap[size]} shrink-0`}
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        {/* Hexagon Frame Left Side */}
-        <path
-          d="M50 6 L12 28 L12 86 L50 108"
-          stroke={topColor}
-          strokeWidth="8"
-          strokeLinecap="square"
-          strokeLinejoin="miter"
-        />
-        {/* Hexagon Frame Right Side */}
-        <path
-          d="M50 6 L88 28 L88 86 L50 108"
-          stroke={buildColor}
-          strokeWidth="8"
-          strokeLinecap="square"
-          strokeLinejoin="miter"
-        />
+    <div className={`flex items-center gap-2.5 select-none ${className}`}>
+      {/* Precision Geometric Construction Mark */}
+      <div className="relative w-8 h-8 flex items-center justify-center shrink-0">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
+          {/* Base structural block */}
+          <rect x="2" y="20" width="14" height="14" rx="1.5" fill="#111111" className={isLight ? 'fill-white' : 'fill-[#111111]'} />
+          <rect x="20" y="20" width="14" height="14" rx="1.5" fill="#111111" className={isLight ? 'fill-white' : 'fill-[#111111]'} />
+          {/* Ascending apex block in Brand Orange */}
+          <rect x="11" y="2" width="14" height="14" rx="1.5" fill="#F26B21" />
+        </svg>
+      </div>
 
-        {/* T Letter */}
-        <path
-          d="M23 37 H42 M32 37 V78"
-          stroke={topColor}
-          strokeWidth="9.5"
-          strokeLinecap="square"
-        />
-
-        {/* B Letter */}
-        <path
-          d="M48 37 H66 C74 37 78 41 78 48 C78 54 73 57 66 57 H48 M48 57 H68 C77 57 82 61 82 70 C82 78 76 78 68 78 H48 V37"
-          stroke={buildColor}
-          strokeWidth="9.5"
-          strokeLinecap="square"
-        />
-      </svg>
-
-      {/* Wordmark Typography */}
-      <div className="flex flex-col justify-center">
-        <div className="flex items-center tracking-wider font-extrabold text-lg sm:text-2xl leading-none uppercase font-display">
-          <span style={{ color: topColor }}>TOP</span>
-          <span style={{ color: buildColor }} className="ml-0.5">BUILD</span>
-        </div>
-        
-        {/* CONSTRUCTION Subtext with lines */}
-        <div className="flex items-center gap-1.5 mt-1">
-          <span className="w-2.5 h-[1.5px]" style={{ backgroundColor: buildColor }}></span>
-          <span
-            className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.28em] leading-none font-mono"
-            style={{ color: constrColor }}
-          >
-            CONSTRUCTION
-          </span>
-          <span className="w-2.5 h-[1.5px]" style={{ backgroundColor: buildColor }}></span>
-        </div>
+      <div className="flex flex-col leading-none">
+        <span className={`text-[17px] font-extrabold tracking-tight ${isLight ? 'text-white' : 'text-[#111111]'}`}>
+          {company.name ? company.name.split(' ')[0] : 'TOPBUILD'}
+        </span>
+        <span className={`text-[9px] font-semibold tracking-[0.2em] uppercase mt-0.5 ${isLight ? 'text-neutral-300' : 'text-neutral-500'}`}>
+          {company.name && company.name.split(' ').slice(1).join(' ') ? company.name.split(' ').slice(1).join(' ') : 'CONSTRUCTION'}
+        </span>
       </div>
     </div>
   );
