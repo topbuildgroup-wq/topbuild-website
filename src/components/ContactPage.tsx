@@ -24,7 +24,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
     company: '',
     email: '',
     phone: '',
-    projectType: initialSubject || 'General Contracting',
+    projectType: initialSubject || 'Tenant Improvements',
     sqFt: '',
     message: initialSubject ? `Inquiry regarding ${initialSubject}: ` : '',
   });
@@ -201,7 +201,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
                           company: '',
                           email: '',
                           phone: '',
-                          projectType: 'General Contracting',
+                          projectType: 'Tenant Improvements',
                           sqFt: '',
                           message: '',
                         });
@@ -300,16 +300,16 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
                         <select
                           value={formData.projectType}
                           onChange={(e) => setFormData({ ...formData, projectType: e.target.value })}
-                          className="w-full text-base bg-neutral-50 border border-neutral-300 rounded-sm px-4 py-3 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#111111] transition-colors cursor-pointer"
+                          className="w-full text-base bg-neutral-50 border border-neutral-300 rounded-sm px-4 py-3 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#111111] transition-colors cursor-pointer font-medium"
                         >
-                          <option value="General Contracting">General Contracting</option>
                           <option value="Tenant Improvements">Tenant Improvements</option>
                           <option value="Commercial Renovations">Commercial Renovations</option>
+                          <option value="Office">Office</option>
+                          <option value="Retail">Retail</option>
+                          <option value="Restaurant & Hospitality">Restaurant & Hospitality</option>
+                          <option value="Medical, Dental & Wellness">Medical, Dental & Wellness</option>
                           <option value="Industrial & Warehouse">Industrial & Warehouse</option>
-                          <option value="Hospitality & Restaurant">Hospitality & Restaurant</option>
-                          <option value="Retail & Commercial">Retail & Commercial</option>
-                          <option value="Office Fit-Out">Corporate Office Fit-Out</option>
-                          <option value="Other">Other Commercial Inquiry</option>
+                          <option value="Other Commercial Project">Other Commercial Project</option>
                         </select>
                       </div>
 
