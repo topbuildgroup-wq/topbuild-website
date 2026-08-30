@@ -65,10 +65,16 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, onContac
                 >
                   <div className="relative aspect-[16/11] bg-neutral-100 rounded-sm overflow-hidden shadow-md">
                     <img
-                      src={service.image}
+                      src={service.image || 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1600&q=85'}
                       alt={service.title}
                       className="w-full h-full object-cover"
                       loading="lazy"
+                      onError={(e) => {
+                        const target = e.currentTarget as HTMLImageElement;
+                        if (!target.src.includes('photo-1504307651254-35680f356dfd')) {
+                          target.src = 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1600&q=85';
+                        }
+                      }}
                     />
                     <div className="absolute top-4 left-4 bg-white/95 text-[#111111] text-xs font-semibold px-3 py-1.5 rounded-sm uppercase tracking-wider backdrop-blur-xs shadow-xs">
                       0{index + 1} / Commercial

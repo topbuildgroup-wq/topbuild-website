@@ -242,9 +242,17 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
+        const sanitizedServices = (parsed.services || SERVICES_LIST).map((s: any) => {
+          if (s.id === 'general-contracting' && (!s.image || s.image.includes('photo-1541888946425'))) {
+            return { ...s, image: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1600&q=85' };
+          }
+          return s;
+        });
+
         return {
           ...INITIAL_SITE_CONTENT,
           ...parsed,
+          services: sanitizedServices,
           company: { ...INITIAL_SITE_CONTENT.company, ...parsed.company },
           homeCopy: { ...INITIAL_SITE_CONTENT.homeCopy, ...parsed.homeCopy },
           aboutCopy: { ...INITIAL_SITE_CONTENT.aboutCopy, ...parsed.aboutCopy },

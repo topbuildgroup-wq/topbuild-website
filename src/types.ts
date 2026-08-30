@@ -160,6 +160,35 @@ export interface ProjectsCopy {
   categories?: string[];
 }
 
+export interface ContactCopy {
+  pageEyebrow: string;
+  pageTitle: string;
+  pageSubtitle: string;
+  officeCardTitle: string;
+  officeCardDescription: string;
+  badgeTitle: string;
+  badgeSubtitle: string;
+  formTitle: string;
+  formSubtitle: string;
+  formNameLabel?: string;
+  formNamePlaceholder?: string;
+  formCompanyLabel?: string;
+  formCompanyPlaceholder?: string;
+  formEmailLabel?: string;
+  formEmailPlaceholder?: string;
+  formPhoneLabel?: string;
+  formPhonePlaceholder?: string;
+  formProjectTypeLabel?: string;
+  formSqFtLabel?: string;
+  formSqFtPlaceholder?: string;
+  formMessageLabel?: string;
+  formMessagePlaceholder?: string;
+  formSubmitButtonText: string;
+  successTitle?: string;
+  successMessage?: string;
+  successResetButtonText?: string;
+}
+
 export interface SiteContentData {
   company: CompanyDetails;
   heroSlides: HeroSlide[];
@@ -170,6 +199,7 @@ export interface SiteContentData {
   homeCopy: HomeCopy;
   aboutCopy: AboutCopy;
   projectsCopy?: ProjectsCopy;
+  contactCopy?: ContactCopy;
   storageSettings: StorageSettings;
   emailTemplates: EmailTemplateSettings;
   lastUpdated: string;

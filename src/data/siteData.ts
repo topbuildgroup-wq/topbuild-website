@@ -165,7 +165,7 @@ export const SERVICES_LIST: ServiceItem[] = [
     title: 'General Contracting',
     shortDescription: 'Comprehensive site management, vetted sub-trade coordination, quality control, and schedule enforcement.',
     fullDescription: 'TOPBUILD acts as your single point of accountability. We take ownership of your commercial project from site mobilization through final turnover, providing daily supervision, rigorous quality control, safety compliance, and cost certainty.',
-    image: 'https://images.unsplash.com/photo-1541888946425-d0fbb186a5b3?auto=format&fit=crop&w=1600&q=85',
+    image: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1600&q=85',
     icon: 'HardHat',
     benefits: [
       'Single-source accountability and dedicated onsite superintendent',
