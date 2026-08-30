@@ -79,6 +79,16 @@ async function sendNotificationEmail(params: {
 const AUTH_FILE_PATH = path.join(process.cwd(), '.admin_auth_store.json');
 const SERVER_SECRET = process.env.SESSION_SECRET || 'topbuild_secure_server_secret_2025_construction_group';
 
+const firebaseConfigPath = path.join(process.cwd(), 'firebase-applet-config.json');
+let firestoreAuthUrl = '';
+try {
+  const cfg = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf-8'));
+  const dbId = cfg.firestoreDatabaseId || '(default)';
+  firestoreAuthUrl = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents/site_content/admin_auth`;
+} catch (e) {
+  console.warn('Could not read firebase config');
+}
+
 interface StoredAuthData {
   email: string;
   salt: string;
@@ -90,7 +100,26 @@ function hashPassword(password: string, salt: string): string {
   return crypto.pbkdf2Sync(password, salt, 100000, 64, 'sha512').toString('hex');
 }
 
-function getStoredAuth(): StoredAuthData {
+async function getStoredAuth(): Promise<StoredAuthData> {
+  if (firestoreAuthUrl) {
+    try {
+      const res = await fetch(firestoreAuthUrl);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.fields && data.fields.email) {
+          return {
+            email: data.fields.email.stringValue || 'info@topbuildgroup.ca',
+            salt: data.fields.salt.stringValue,
+            hash: data.fields.hash.stringValue,
+            updatedAt: data.fields.updatedAt?.stringValue || new Date().toISOString()
+          };
+        }
+      }
+    } catch (e) {
+      console.warn('Error reading from Firestore auth store:', e);
+    }
+  }
+
   try {
     if (fs.existsSync(AUTH_FILE_PATH)) {
       const data = fs.readFileSync(AUTH_FILE_PATH, 'utf-8');
@@ -110,19 +139,35 @@ function getStoredAuth(): StoredAuthData {
     updatedAt: new Date().toISOString()
   };
   
-  try {
-    fs.writeFileSync(AUTH_FILE_PATH, JSON.stringify(initialAuth, null, 2), 'utf-8');
-  } catch (e) {
-    console.warn('Could not write initial auth store to disk:', e);
-  }
+  await saveAuth(initialAuth);
   return initialAuth;
 }
 
-function saveAuth(data: StoredAuthData) {
+async function saveAuth(data: StoredAuthData) {
   try {
     fs.writeFileSync(AUTH_FILE_PATH, JSON.stringify(data, null, 2), 'utf-8');
   } catch (e) {
-    console.error('Error saving admin auth store:', e);
+    console.error('Error saving admin auth store locally:', e);
+  }
+
+  if (firestoreAuthUrl) {
+    try {
+      const body = {
+        fields: {
+          email: { stringValue: data.email },
+          salt: { stringValue: data.salt },
+          hash: { stringValue: data.hash },
+          updatedAt: { stringValue: data.updatedAt }
+        }
+      };
+      await fetch(firestoreAuthUrl, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+    } catch (e) {
+      console.error('Error saving admin auth store to Firestore:', e);
+    }
   }
 }
 
@@ -167,13 +212,13 @@ function verifySessionToken(token: string): { valid: boolean; email?: string } {
 
 // --- ADMIN AUTH ROUTES ---
 // 1. Admin Login (Secure Password Verification)
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', async (req, res) => {
   const { email, password } = req.body;
   if (!password) {
     return res.status(400).json({ error: '비밀번호를 입력해주세요.' });
   }
 
-  const authData = getStoredAuth();
+  const authData = await getStoredAuth();
   const inputHash = hashPassword(password.trim(), authData.salt);
 
   const isMatch = crypto.timingSafeEqual(
@@ -210,7 +255,7 @@ app.get('/api/auth/verify', (req, res) => {
 });
 
 // 3. Change Admin Password (Requires Current Password for Verification)
-app.post('/api/auth/change-password', (req, res) => {
+app.post('/api/auth/change-password', async (req, res) => {
   const authHeader = req.headers.authorization;
   const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : '';
   const result = verifySessionToken(token);
@@ -228,7 +273,7 @@ app.post('/api/auth/change-password', (req, res) => {
     return res.status(400).json({ error: '새 비밀번호는 최소 6자 이상이어야 합니다.' });
   }
 
-  const authData = getStoredAuth();
+  const authData = await getStoredAuth();
   const currentInputHash = hashPassword(currentPassword.trim(), authData.salt);
 
   const isCurrentMatch = crypto.timingSafeEqual(
@@ -247,7 +292,7 @@ app.post('/api/auth/change-password', (req, res) => {
   authData.salt = newSalt;
   authData.hash = newHash;
   authData.updatedAt = new Date().toISOString();
-  saveAuth(authData);
+  await saveAuth(authData);
 
   return res.json({ success: true, message: '비밀번호가 안전하게 변경되었습니다.' });
 });
@@ -267,7 +312,7 @@ app.post('/api/auth/forgot-password/request', async (req, res) => {
     return res.status(400).json({ error: '관리자 이메일을 입력해주세요.' });
   }
 
-  const authData = getStoredAuth();
+  const authData = await getStoredAuth();
   const normalizedInput = email.toLowerCase().trim();
   const normalizedAdmin = authData.email.toLowerCase().trim();
 
@@ -323,7 +368,6 @@ app.post('/api/auth/forgot-password/request', async (req, res) => {
   return res.json({
     success: true,
     message: `${normalizedAdmin} 계정으로 6자리 인증 코드가 생성 및 발송되었습니다.`,
-    verificationCode, // Provided for instant recovery
     emailSent: emailResult.sent,
     emailReason: emailResult.reason,
     expiresAt
@@ -331,7 +375,7 @@ app.post('/api/auth/forgot-password/request', async (req, res) => {
 });
 
 // 5. Verify 6-digit code and Reset Password
-app.post('/api/auth/forgot-password/reset', (req, res) => {
+app.post('/api/auth/forgot-password/reset', async (req, res) => {
   const { email, code, newPassword } = req.body;
 
   if (!email || !code || !newPassword) {
@@ -361,14 +405,14 @@ app.post('/api/auth/forgot-password/reset', (req, res) => {
   }
 
   // Verification passed: Update password in persistent store
-  const authData = getStoredAuth();
+  const authData = await getStoredAuth();
   const newSalt = crypto.randomBytes(16).toString('hex');
   const newHash = hashPassword(newPassword.trim(), newSalt);
 
   authData.salt = newSalt;
   authData.hash = newHash;
   authData.updatedAt = new Date().toISOString();
-  saveAuth(authData);
+  await saveAuth(authData);
 
   // Clear active reset code
   activeResetRequest = null;

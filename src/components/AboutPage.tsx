@@ -1,13 +1,43 @@
 import React from 'react';
 import { NavPage } from '../types';
 import { useSiteContent } from '../context/SiteContentContext';
-import { Target, Award, ArrowRight, UserCheck, Briefcase, Phone, Mail } from 'lucide-react';
+import { Target, Award, UserCheck, Briefcase, Phone, Mail } from 'lucide-react';
 
 interface AboutPageProps {
   onNavigate: (page: NavPage) => void;
 }
 
-export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
+const renderTitleWithBrandColor = (title: string) => {
+  if (!title) return null;
+  const parts = title.split(/(TOPBUILD|TOP BUILD|BUILD|Build)/gi);
+  return parts.map((part, index) => {
+    const upper = part.toUpperCase();
+    if (upper === 'TOPBUILD') {
+      return (
+        <React.Fragment key={index}>
+          TOP<span className="text-[#F26B21]">BUILD</span>
+        </React.Fragment>
+      );
+    }
+    if (upper === 'TOP BUILD') {
+      return (
+        <React.Fragment key={index}>
+          TOP <span className="text-[#F26B21]">BUILD</span>
+        </React.Fragment>
+      );
+    }
+    if (upper === 'BUILD') {
+      return (
+        <span key={index} className="text-[#F26B21]">
+          {part}
+        </span>
+      );
+    }
+    return part;
+  });
+};
+
+export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate: _onNavigate }) => {
   const { content } = useSiteContent();
   const company = content.company;
   const about = content.aboutCopy;
@@ -19,7 +49,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-2">
             <span className="text-[#F26B21] text-xs font-bold uppercase tracking-wider block">
-              About Our Company
+              {about.pageEyebrow || 'About Our Company'}
             </span>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#111111] leading-tight">
               {about.pageTitle}
@@ -38,7 +68,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <div className="lg:col-span-5">
               <div className="relative aspect-[4/5] sm:aspect-[1/1] lg:aspect-[4/5] bg-neutral-100 rounded-sm overflow-hidden border border-neutral-200 shadow-xs">
                 <img
-                  src={about.leaderImage}
+                  src={about.leaderImage || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1200&q=85'}
                   alt={`${company.name} Principal Leadership`}
                   className="w-full h-full object-cover object-top"
                 />
@@ -114,7 +144,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="lg:col-span-6 space-y-4">
               <span className="text-[#F26B21] text-xs font-bold uppercase tracking-wider block">
-                02 / Who We Are
+                {about.whoWeAreEyebrow || '02 / Who We Are'}
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
                 {about.whoWeAreTitle}
@@ -127,12 +157,12 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
               </p>
               <div className="grid grid-cols-2 gap-4 pt-2 border-t border-neutral-100">
                 <div className="p-3.5 bg-neutral-50 rounded-sm border border-neutral-200">
-                  <span className="text-xl font-extrabold text-[#111111]">100%</span>
-                  <span className="text-xs text-neutral-500 block mt-0.5 font-medium">Commercial & Industrial Focus</span>
+                  <span className="text-xl font-extrabold text-[#111111]">{about.whoWeAreStat1Number || '100%'}</span>
+                  <span className="text-xs text-neutral-500 block mt-0.5 font-medium">{about.whoWeAreStat1Label || 'Commercial & Industrial Focus'}</span>
                 </div>
                 <div className="p-3.5 bg-neutral-50 rounded-sm border border-neutral-200">
-                  <span className="text-xl font-extrabold text-[#F26B21]">Alberta Wide</span>
-                  <span className="text-xs text-neutral-500 block mt-0.5 font-medium">Calgary, Surrounding & Edmonton</span>
+                  <span className="text-xl font-extrabold text-[#F26B21]">{about.whoWeAreStat2Number || 'Alberta Wide'}</span>
+                  <span className="text-xs text-neutral-500 block mt-0.5 font-medium">{about.whoWeAreStat2Label || 'Calgary, Surrounding & Edmonton'}</span>
                 </div>
               </div>
             </div>
@@ -140,7 +170,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <div className="lg:col-span-6">
               <div className="relative aspect-[4/3] bg-neutral-100 rounded-sm overflow-hidden shadow-xs border border-neutral-200">
                 <img
-                  src={about.whoWeAreImage}
+                  src={about.whoWeAreImage || 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1600&q=85'}
                   alt={`${company.name} Commercial Team Onsite`}
                   className="w-full h-full object-cover"
                 />
@@ -157,7 +187,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <div className="lg:col-span-5 order-2 lg:order-1">
               <div className="relative aspect-[4/3] bg-neutral-200 rounded-sm overflow-hidden shadow-xs border border-neutral-200">
                 <img
-                  src={about.missionImage}
+                  src={about.missionImage || 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1600&q=85'}
                   alt="Commercial Interior Craftsmanship"
                   className="w-full h-full object-cover"
                 />
@@ -166,7 +196,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
 
             <div className="lg:col-span-7 lg:pl-6 order-1 lg:order-2 space-y-4">
               <span className="text-[#F26B21] text-xs font-bold uppercase tracking-wider block">
-                03 / Our Mission
+                {about.missionEyebrow || '03 / Our Mission'}
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
                 {about.missionTitle}
@@ -181,9 +211,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                     <Target className="w-3.5 h-3.5 text-[#F26B21]" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-[#111111]">Predictable Budgets & Schedules</h4>
+                    <h4 className="text-xs font-bold text-[#111111]">
+                      {about.missionFeature1Title || 'Predictable Budgets & Schedules'}
+                    </h4>
                     <p className="text-xs text-neutral-600 mt-0.5 leading-relaxed">
-                      We operate with honest, thorough pre-construction estimates that eliminate hidden surprise change orders.
+                      {about.missionFeature1Text || 'We operate with honest, thorough pre-construction estimates that eliminate hidden surprise change orders.'}
                     </p>
                   </div>
                 </div>
@@ -193,9 +225,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                     <Award className="w-3.5 h-3.5 text-[#F26B21]" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-[#111111]">Red Seal Craftsmanship</h4>
+                    <h4 className="text-xs font-bold text-[#111111]">
+                      {about.missionFeature2Title || 'Red Seal Craftsmanship'}
+                    </h4>
                     <p className="text-xs text-neutral-600 mt-0.5 leading-relaxed">
-                      Every trade partner we deploy is thoroughly vetted, licensed, insured, and held to high architectural finish tolerances.
+                      {about.missionFeature2Text || 'Every trade partner we deploy is thoroughly vetted, licensed, insured, and held to high architectural finish tolerances.'}
                     </p>
                   </div>
                 </div>
@@ -205,51 +239,35 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* 4. WHY TOPBUILD */}
-      <section className="py-12 lg:py-16 bg-[#111111] text-white">
+      {/* 4. WHY TOPBUILD / THE DIFFERENCE (Clean Light Theme) */}
+      <section className="py-12 lg:py-16 bg-white text-[#111111]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mb-8">
             <span className="text-[#F26B21] text-xs font-bold uppercase tracking-wider block mb-1">
-              04 / The Difference
+              {about.whyEyebrow || '04 / The Difference'}
             </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
-              Why {company.name}
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#111111]">
+              {renderTitleWithBrandColor(about.whyTitle || `Why ${company.name}`)}
             </h2>
-            <p className="text-xs sm:text-sm text-neutral-300 mt-2 leading-relaxed">
-              Why leading Alberta business owners, property managers, and tenants choose us for their commercial spaces.
+            <p className="text-xs sm:text-sm text-neutral-600 mt-2 leading-relaxed">
+              {about.whySubtitle || 'Why leading Alberta business owners, property managers, and tenants choose us for their commercial spaces.'}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {about.whyPillars.map((pillar) => (
-              <div key={pillar.number} className="space-y-2 p-5 bg-neutral-900/90 border border-neutral-800 rounded-sm">
+            {(about.whyPillars || []).map((pillar) => (
+              <div key={pillar.number} className="space-y-2 p-5 bg-neutral-50 border border-neutral-200 rounded-sm hover:border-[#F26B21]/50 transition-colors">
                 <span className="text-[#F26B21] font-mono text-xs font-bold">{pillar.number}</span>
-                <h3 className="text-base font-bold text-white">{pillar.title}</h3>
-                <p className="text-xs text-neutral-400 leading-relaxed">
+                <h3 className="text-base font-bold text-[#111111]">{pillar.title}</h3>
+                <p className="text-xs text-neutral-600 leading-relaxed">
                   {pillar.description}
                 </p>
               </div>
             ))}
-          </div>
-
-          <div className="mt-10 pt-8 border-t border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div>
-              <h3 className="text-lg font-bold text-white">Let's discuss your next commercial project</h3>
-              <p className="text-xs text-neutral-400 mt-0.5">Our team is ready to review your floor plans and specifications.</p>
-            </div>
-            <button
-              onClick={() => {
-                onNavigate('contact');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="bg-[#F26B21] hover:bg-[#d95a18] text-white text-xs font-semibold px-6 py-3.5 rounded-sm transition-colors flex items-center gap-2 cursor-pointer shrink-0"
-            >
-              <span>Get In Touch</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
           </div>
         </div>
       </section>
     </div>
   );
 };
+

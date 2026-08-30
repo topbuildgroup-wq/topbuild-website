@@ -36,10 +36,10 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, onContac
               What We Do
             </span>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#111111] leading-tight">
-              Commercial Construction Services
+              {content.homeCopy?.servicesTitle || 'Commercial Construction Services'}
             </h1>
             <p className="text-base sm:text-lg text-neutral-600 leading-relaxed pt-1">
-              Turnkey construction delivery across Calgary—combining engineering precision, skilled trade coordination, and proactive project management.
+              {content.homeCopy?.servicesSubtitle || 'Turnkey construction delivery across Calgary—combining engineering precision, skilled trade coordination, and proactive project management.'}
             </p>
           </div>
         </div>

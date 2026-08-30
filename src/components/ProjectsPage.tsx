@@ -11,12 +11,25 @@ interface ProjectsPageProps {
 export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onSelectProject, onNavigate }) => {
   const { content } = useSiteContent();
   const allProjects = content.projects;
+  const projectsCopy = content.projectsCopy || {
+    pageEyebrow: 'COMMERCIAL PORTFOLIO',
+    pageTitle: 'Selected Commercial Projects',
+    pageSubtitle: 'Explore our portfolio of completed tenant fit-outs, industrial facilities, retail flagship stores, and commercial transformations across Calgary.',
+    categories: ['Tenant Improvements', 'Office', 'Restaurant', 'Retail', 'Commercial Renovation', 'Industrial']
+  };
+
   const [selectedFilter, setSelectedFilter] = useState<string>('All');
 
-  // Extract distinct categories dynamically from all projects
+  // Configured categories list from CMS, plus any active project categories
+  const configuredCategories = (projectsCopy.categories && projectsCopy.categories.length > 0)
+    ? projectsCopy.categories
+    : Array.from(new Set(allProjects.map((p) => p.category)));
+
+  const allUniqueCategories = Array.from(new Set([...configuredCategories, ...allProjects.map((p) => p.category)])).filter(Boolean);
+
   const categories = [
     'All',
-    ...Array.from(new Set(allProjects.map((p) => p.category)))
+    ...allUniqueCategories
   ];
 
   const filteredProjects = selectedFilter === 'All'
@@ -29,15 +42,19 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onSelectProject, onN
       <section className="py-10 lg:py-12 bg-[#F5F5F5] border-b border-neutral-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-2">
-            <span className="text-[#F26B21] text-xs font-bold uppercase tracking-wider block">
-              Commercial Portfolio
-            </span>
+            {projectsCopy.pageEyebrow && (
+              <span className="text-[#F26B21] text-xs font-bold uppercase tracking-wider block">
+                {projectsCopy.pageEyebrow}
+              </span>
+            )}
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#111111] leading-tight">
-              Selected Commercial Projects
+              {projectsCopy.pageTitle || 'Selected Commercial Projects'}
             </h1>
-            <p className="text-base sm:text-lg text-neutral-600 leading-relaxed pt-1">
-              Explore our portfolio of completed tenant fit-outs, industrial facilities, retail flagship stores, and commercial transformations across Calgary.
-            </p>
+            {projectsCopy.pageSubtitle && (
+              <p className="text-base sm:text-lg text-neutral-600 leading-relaxed pt-1">
+                {projectsCopy.pageSubtitle}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -77,7 +94,7 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({ onSelectProject, onN
                   {/* Hero Image */}
                   <div className="relative aspect-[16/10] bg-neutral-100 overflow-hidden rounded-sm mb-3">
                     <img
-                      src={project.heroImage}
+                      src={project.heroImage || 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80'}
                       alt={project.title}
                       className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       loading="lazy"

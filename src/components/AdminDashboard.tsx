@@ -25,6 +25,8 @@ import {
   Mail, 
   MapPin, 
   Clock, 
+  Timer,
+  Sliders,
   Instagram, 
   Facebook, 
   ShieldCheck, 
@@ -58,6 +60,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     content,
     updateCompany,
     updateHeroSlides,
+    updateHeroSlideshowInterval,
     updateProjects,
     addProject,
     updateProject,
@@ -68,6 +71,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     updateIndustry,
     updateHomeCopy,
     updateAboutCopy,
+    updateProjectsCopy,
     updateStorageSettings,
     updateEmailTemplates,
     resetToDefaults,
@@ -105,7 +109,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   // Project Editor State
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [isCreatingProject, setIsCreatingProject] = useState<boolean>(false);
+  const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [newGalleryPhotoUrl, setNewGalleryPhotoUrl] = useState<string>('');
+  const [newCategoryInput, setNewCategoryInput] = useState<string>('');
+  const [editingCategoryIndex, setEditingCategoryIndex] = useState<number | null>(null);
+  const [editingCategoryValue, setEditingCategoryValue] = useState<string>('');
 
   // Cloudflare R2 Connection State
   const [r2ConfigStatus, setR2ConfigStatus] = useState<{
@@ -195,11 +203,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
       setResetError(res.error || '인증 코드 발송에 실패했습니다.');
     } else {
       setResetStep(2);
-      setResetSuccess(res.message || '인증 코드가 정상적으로 발급되었습니다.');
-      if (res.verificationCode) {
-        setReceivedCodeNotice(res.verificationCode);
-        setResetCode(res.verificationCode); // Auto-fill for seamless recovery
-      }
+      setResetSuccess(res.message || '이메일로 인증 코드가 안전하게 발송되었습니다.');
     }
   };
 
@@ -490,21 +494,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
               ) : (
                 /* Step 2 Form */
                 <form onSubmit={handleVerifyAndResetPassword} className="space-y-4">
-                  {receivedCodeNotice && (
-                    <div className="p-3 bg-orange-950/60 border border-orange-700/60 rounded-sm space-y-1">
-                      <div className="text-xs text-orange-200 font-bold flex items-center gap-1.5">
-                        <Check className="w-4 h-4 text-[#F26B21]" />
-                        <span>인증 코드가 안전하게 발급되었습니다:</span>
-                      </div>
-                      <div className="text-xl font-mono font-black tracking-widest text-[#F26B21] bg-black/40 px-3 py-1.5 rounded text-center">
-                        {receivedCodeNotice}
-                      </div>
-                      <p className="text-[10px] text-orange-300/80 text-center">
-                        보안을 위해 15분간 유효합니다.
-                      </p>
-                    </div>
-                  )}
-
                   <div>
                     <label className="text-xs font-semibold uppercase text-neutral-400 block mb-1.5">
                       6자리 인증 코드 (Verification Code)
@@ -1199,7 +1188,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                           className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
                         />
                       </div>
-
+                      <div>
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">서비스 섹션 부제목</label>
+                        <input
+                          type="text"
+                          value={content.homeCopy.servicesSubtitle || 'Turnkey construction delivery across Calgary—combining engineering precision, skilled trade coordination, and proactive project management.'}
+                          onChange={(e) => {
+                            updateHomeCopy({ servicesSubtitle: e.target.value });
+                            triggerSaveNotification();
+                          }}
+                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
                       <div>
                         <label className="text-[11px] font-medium text-neutral-700 block mb-1">산업 분야 섹션 제목</label>
                         <input
@@ -1212,18 +1212,47 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                           className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
                         />
                       </div>
+                      <div>
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">산업 분야 섹션 부제목</label>
+                        <input
+                          type="text"
+                          value={content.homeCopy.industriesSubtitle || 'Select an industry below to view code standards, mechanical requirements, and commercial execution details.'}
+                          onChange={(e) => {
+                            updateHomeCopy({ industriesSubtitle: e.target.value });
+                            triggerSaveNotification();
+                          }}
+                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
                     </div>
                   </div>
 
                   {/* About Preview on Homepage */}
-                  <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-sm space-y-3">
-                    <span className="text-xs font-bold text-neutral-900 block">3. 홈 화면 내 회사 소개 미리보기 (About Preview Section)</span>
+                  <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-neutral-900 block">3. 홈 화면 내 회사 소개 미리보기 (About TopBuild Construction Section)</span>
+                      <span className="text-[11px] text-neutral-500">메인 화면 회사 소개 및 대표 이미지 설정</span>
+                    </div>
+                    
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">소개 제목</label>
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">상단 카테고리 태그 문구</label>
                         <input
                           type="text"
-                          value={content.homeCopy.aboutPreviewTitle || 'Precision Commercial Construction Across Alberta'}
+                          value={content.homeCopy.aboutPreviewEyebrow || 'ABOUT TOPBUILD CONSTRUCTION'}
+                          onChange={(e) => {
+                            updateHomeCopy({ aboutPreviewEyebrow: e.target.value });
+                            triggerSaveNotification();
+                          }}
+                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">소개 메인 타이틀</label>
+                        <input
+                          type="text"
+                          value={content.homeCopy.aboutPreviewTitle || 'Craftsmanship, Transparency & Calgary Reliability'}
                           onChange={(e) => {
                             updateHomeCopy({ aboutPreviewTitle: e.target.value });
                             triggerSaveNotification();
@@ -1232,11 +1261,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         />
                       </div>
 
+                      <div className="sm:col-span-2">
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">소개 본문 첫 번째 단락 (Paragraph 1)</label>
+                        <textarea
+                          rows={3}
+                          value={content.homeCopy.aboutPreviewText1 || ''}
+                          onChange={(e) => {
+                            updateHomeCopy({ aboutPreviewText1: e.target.value });
+                            triggerSaveNotification();
+                          }}
+                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">소개 본문 두 번째 단락 (Paragraph 2)</label>
+                        <textarea
+                          rows={3}
+                          value={content.homeCopy.aboutPreviewText2 || ''}
+                          onChange={(e) => {
+                            updateHomeCopy({ aboutPreviewText2: e.target.value });
+                            triggerSaveNotification();
+                          }}
+                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+
                       <div>
-                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">강조 뱃지 문구</label>
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">사진 하단 강조 뱃지 문구</label>
                         <input
                           type="text"
-                          value={content.homeCopy.aboutPreviewBadge || '100% Commercial Focus'}
+                          value={content.homeCopy.aboutPreviewBadge || 'Calgary Commercial Builder • Quality Guaranteed'}
                           onChange={(e) => {
                             updateHomeCopy({ aboutPreviewBadge: e.target.value });
                             triggerSaveNotification();
@@ -1245,13 +1300,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         />
                       </div>
 
-                      <div className="sm:col-span-2">
-                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">소개 본문 1</label>
-                        <textarea
-                          rows={2}
-                          value={content.homeCopy.aboutPreviewText1 || ''}
+                      <div>
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">버튼 텍스트 (CTA Button)</label>
+                        <input
+                          type="text"
+                          value={content.homeCopy.aboutPreviewCtaText || 'Learn More'}
                           onChange={(e) => {
-                            updateHomeCopy({ aboutPreviewText1: e.target.value });
+                            updateHomeCopy({ aboutPreviewCtaText: e.target.value });
+                            triggerSaveNotification();
+                          }}
+                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2 pt-2 border-t border-neutral-200">
+                        <CloudflareImageUploader
+                          label="소개 섹션 우측 대표 사진 (About Section Image)"
+                          recommendedSize="1600x1200 (4:3 WebP)"
+                          imageType="about"
+                          value={content.homeCopy.aboutPreviewImage || ''}
+                          onChange={(url) => {
+                            updateHomeCopy({ aboutPreviewImage: url });
+                            triggerSaveNotification('소개 대표 사진이 변경되었습니다');
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Contact CTA Section */}
+                  <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-sm space-y-3">
+                    <span className="text-xs font-bold text-neutral-900 block">4. 홈 화면 하단 상담 및 견적 신청 배너 (Contact CTA Section)</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">CTA 배너 타이틀</label>
+                        <input
+                          type="text"
+                          value={content.homeCopy.ctaTitle || 'Ready to Build Your Next Commercial Space?'}
+                          onChange={(e) => {
+                            updateHomeCopy({ ctaTitle: e.target.value });
+                            triggerSaveNotification();
+                          }}
+                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">CTA 배너 설명 문구</label>
+                        <input
+                          type="text"
+                          value={content.homeCopy.ctaSubtitle || 'Connect with our Calgary pre-construction and estimating team to discuss your project scope, budget models, or drawing reviews.'}
+                          onChange={(e) => {
+                            updateHomeCopy({ ctaSubtitle: e.target.value });
                             triggerSaveNotification();
                           }}
                           className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
@@ -1265,128 +1364,207 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
             {/* TAB 2: HERO SLIDESHOW */}
             {activeTab === 'hero' && (
-              <div className="bg-white border border-neutral-200 rounded-sm p-6 sm:p-8 space-y-6 shadow-xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-200 pb-4">
-                  <div>
-                    <h2 className="text-xl font-bold text-[#111111]">Homepage Hero Slideshow Management</h2>
-                    <p className="text-xs text-neutral-500 mt-0.5">
-                      Configure the high-resolution background photos, captions, and links rotating on the homepage.
-                    </p>
+              <div className="bg-white border border-neutral-200 rounded-sm p-6 sm:p-8 space-y-8 shadow-xs">
+                <div className="border-b border-neutral-200 pb-4">
+                  <div className="flex items-center gap-2">
+                    <Timer className="w-5 h-5 text-[#F26B21]" />
+                    <h2 className="text-xl font-bold text-[#111111]">히어로 슬라이드쇼 전환 주기 설정 (Hero Slideshow Timing)</h2>
                   </div>
-
-                  <button
-                    onClick={() => {
-                      const newSlide: HeroSlide = {
-                        id: `slide-${Date.now()}`,
-                        image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=2400&q=85',
-                        title: 'New Commercial Showcase',
-                        category: 'Commercial Fit-Out',
-                        location: 'Calgary, AB',
-                        linkText: 'View Project'
-                      };
-                      updateHeroSlides([...content.heroSlides, newSlide]);
-                      triggerSaveNotification('New hero slide added!');
-                    }}
-                    className="bg-[#111111] hover:bg-[#F26B21] text-white text-xs font-bold px-4 py-2 rounded-sm transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Add Hero Slide</span>
-                  </button>
+                  <p className="text-xs text-neutral-500 mt-1">
+                    메인 화면 최상단 전체화면 배경 슬라이드쇼가 몇 초마다 자동으로 다음 프로젝트 사진으로 전환될지 설정합니다.
+                  </p>
                 </div>
 
-                <div className="space-y-4">
-                  {content.heroSlides.map((slide, idx) => (
-                    <div key={slide.id} className="p-4 border border-neutral-200 rounded-sm bg-neutral-50 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-neutral-600 uppercase tracking-wider">
-                          Slide #{idx + 1}
-                        </span>
-                        <button
-                          onClick={() => {
-                            if (content.heroSlides.length <= 1) {
-                              alert('You must keep at least 1 hero slide.');
-                              return;
+                {/* Notice Box: Source of Hero Photos */}
+                <div className="p-4 bg-orange-50/70 border border-orange-200 rounded-sm flex items-start gap-3 text-xs">
+                  <Sparkles className="w-4 h-4 text-[#F26B21] shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="font-bold text-neutral-900">
+                      💡 히어로 슬라이드쇼 사진 등록 및 관리 안내
+                    </p>
+                    <p className="text-neutral-700 leading-relaxed">
+                      히어로 배경 사진은 별도로 업로드하지 않고, <strong>[프로젝트 포트폴리오]</strong> 탭에서 각 프로젝트를 등록/수정할 때 <strong>"메인 히어로 슬라이드쇼에 이 프로젝트 커버 사진 사용"</strong>을 체크하여 지정합니다.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Slideshow Interval Controls */}
+                <div className="p-6 bg-neutral-50 border border-neutral-200 rounded-sm space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <label className="text-sm font-bold text-neutral-900 flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-[#F26B21]" />
+                        <span>슬라이드 자동 전환 시간 (초 단위)</span>
+                      </label>
+                      <p className="text-xs text-neutral-500 mt-0.5">
+                        슬라이드가 화면에 머무르는 시간을 2.0초부터 30.0초까지 자유롭게 조절할 수 있습니다.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <div className="relative">
+                        <input
+                          type="number"
+                          min={2}
+                          max={30}
+                          step={0.5}
+                          value={content.heroSlideshowInterval ?? 5.5}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            if (!isNaN(val)) {
+                              updateHeroSlideshowInterval(val);
+                              triggerSaveNotification(`전환 주기가 ${val}초로 설정되었습니다.`);
                             }
-                            updateHeroSlides(content.heroSlides.filter((s) => s.id !== slide.id));
-                            triggerSaveNotification('Slide deleted');
                           }}
-                          className="text-neutral-400 hover:text-red-600 transition-colors p-1 cursor-pointer"
-                          title="Delete slide"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
-                        {/* Fields */}
-                        <div className="sm:col-span-12 space-y-3">
-                          <CloudflareImageUploader
-                            label="Hero Background Photo"
-                            recommendedSize="1920x1080 (16:9 Widescreen WebP)"
-                            imageType="hero"
-                            value={slide.image}
-                            onChange={(url) => {
-                              const updated = content.heroSlides.map((s) =>
-                                s.id === slide.id ? { ...s, image: url } : s
-                              );
-                              updateHeroSlides(updated);
-                              triggerSaveNotification('Hero photo updated in Cloudflare!');
-                            }}
-                          />
-
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <div>
-                              <label className="text-[11px] font-bold text-neutral-700 block mb-0.5">Slide Title</label>
-                              <input
-                                type="text"
-                                value={slide.title}
-                                onChange={(e) => {
-                                  const updated = content.heroSlides.map((s) =>
-                                    s.id === slide.id ? { ...s, title: e.target.value } : s
-                                  );
-                                  updateHeroSlides(updated);
-                                  triggerSaveNotification();
-                                }}
-                                className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-1.5 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="text-[11px] font-bold text-neutral-700 block mb-0.5">Category</label>
-                              <input
-                                type="text"
-                                value={slide.category}
-                                onChange={(e) => {
-                                  const updated = content.heroSlides.map((s) =>
-                                    s.id === slide.id ? { ...s, category: e.target.value } : s
-                                  );
-                                  updateHeroSlides(updated);
-                                  triggerSaveNotification();
-                                }}
-                                className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-1.5 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="text-[11px] font-bold text-neutral-700 block mb-0.5">Location</label>
-                              <input
-                                type="text"
-                                value={slide.location}
-                                onChange={(e) => {
-                                  const updated = content.heroSlides.map((s) =>
-                                    s.id === slide.id ? { ...s, location: e.target.value } : s
-                                  );
-                                  updateHeroSlides(updated);
-                                  triggerSaveNotification();
-                                }}
-                                className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-1.5 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
-                              />
-                            </div>
-                          </div>
-                        </div>
+                          className="w-24 text-center font-bold text-base bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-400 pointer-events-none">
+                          초
+                        </span>
                       </div>
                     </div>
-                  ))}
+                  </div>
+
+                  {/* Slider Control */}
+                  <div className="space-y-2">
+                    <input
+                      type="range"
+                      min={2}
+                      max={20}
+                      step={0.5}
+                      value={content.heroSlideshowInterval ?? 5.5}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        updateHeroSlideshowInterval(val);
+                        triggerSaveNotification(`전환 주기: ${val}초`);
+                      }}
+                      className="w-full h-2 bg-neutral-200 rounded-lg appearance-none cursor-pointer accent-[#F26B21]"
+                    />
+                    <div className="flex justify-between text-[11px] font-medium text-neutral-400">
+                      <span>2.0초 (빠름)</span>
+                      <span>5.5초 (추천 표준)</span>
+                      <span>10.0초 (여유로움)</span>
+                      <span>20.0초 (느림)</span>
+                    </div>
+                  </div>
+
+                  {/* Quick Preset Buttons */}
+                  <div className="space-y-2 pt-2 border-t border-neutral-200">
+                    <span className="text-xs font-bold text-neutral-700 block">추천 프리셋 (Quick Presets)</span>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { label: '3.0초 (빠른 회전)', value: 3.0 },
+                        { label: '4.0초 (동적)', value: 4.0 },
+                        { label: '5.5초 (기본 추천)', value: 5.5 },
+                        { label: '7.0초 (표준)', value: 7.0 },
+                        { label: '10.0초 (여유로움)', value: 10.0 },
+                        { label: '15.0초 (느긋함)', value: 15.0 },
+                      ].map((preset) => {
+                        const isSelected = (content.heroSlideshowInterval ?? 5.5) === preset.value;
+                        return (
+                          <button
+                            key={preset.value}
+                            type="button"
+                            onClick={() => {
+                              updateHeroSlideshowInterval(preset.value);
+                              triggerSaveNotification(`전환 주기가 ${preset.value}초로 변경되었습니다.`);
+                            }}
+                            className={`px-3.5 py-1.5 text-xs font-bold rounded-sm border transition-all cursor-pointer ${
+                              isSelected
+                                ? 'bg-[#111111] text-white border-[#111111] shadow-xs'
+                                : 'bg-white text-neutral-700 border-neutral-300 hover:border-[#F26B21] hover:text-[#F26B21]'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Currently Active Hero Slides from Projects */}
+                <div className="space-y-4 pt-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-200 pb-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-neutral-900 flex items-center gap-2">
+                        <Flame className="w-4 h-4 text-[#F26B21]" />
+                        <span>현재 히어로 슬라이드쇼에 노출 중인 프로젝트 ({content.projects.filter((p) => p.useInHeroSlideshow).length}개 활성)</span>
+                      </h3>
+                      <p className="text-xs text-neutral-500 mt-0.5">
+                        각 프로젝트의 커버 사진(Cover Photo)이 슬라이드로 사용됩니다. 아래 토글을 눌러 바로 켜거나 끌 수 있습니다.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('projects')}
+                      className="text-xs font-bold text-[#F26B21] hover:text-[#d95a18] flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>프로젝트 포트폴리오 관리 이동</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    {content.projects.map((proj) => {
+                      const isActive = !!proj.useInHeroSlideshow;
+                      return (
+                        <div
+                          key={proj.id}
+                          className={`p-3 rounded-sm border transition-all ${
+                            isActive
+                              ? 'bg-orange-50/40 border-orange-300 shadow-xs'
+                              : 'bg-neutral-50 border-neutral-200 opacity-75'
+                          }`}
+                        >
+                          <div className="relative aspect-[16/10] bg-neutral-900 rounded-xs overflow-hidden mb-2">
+                            <img
+                              src={proj.heroImage || undefined}
+                              alt={proj.title}
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute top-1.5 left-1.5 bg-black/70 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-xs backdrop-blur-xs">
+                              {proj.category}
+                            </div>
+                            <div className={`absolute top-1.5 right-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-xs ${
+                              isActive ? 'bg-[#F26B21] text-white' : 'bg-neutral-800 text-neutral-300'
+                            }`}>
+                              {isActive ? '🔥 슬라이드쇼 노출' : '미노출'}
+                            </div>
+                          </div>
+
+                          <div className="space-y-1">
+                            <h4 className="text-xs font-bold text-neutral-900 truncate" title={proj.title}>
+                              {proj.title}
+                            </h4>
+                            <p className="text-[11px] text-neutral-500 truncate">{proj.location}</p>
+                          </div>
+
+                          <div className="pt-2 mt-2 border-t border-neutral-200/80 flex items-center justify-between">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateProject(proj.id, { useInHeroSlideshow: !isActive });
+                                triggerSaveNotification(
+                                  !isActive
+                                    ? `"${proj.title}" 프로젝트 커버가 히어로 슬라이드에 추가되었습니다.`
+                                    : `"${proj.title}" 프로젝트가 히어로 슬라이드에서 제외되었습니다.`
+                                );
+                              }}
+                              className={`w-full py-1 px-2 rounded-xs text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                                isActive
+                                  ? 'bg-[#111111] text-white hover:bg-neutral-800'
+                                  : 'bg-white border border-neutral-300 text-neutral-700 hover:border-[#F26B21] hover:text-[#F26B21]'
+                              }`}
+                            >
+                              <span>{isActive ? '✓ 히어로 노출 중 (클릭시 해제)' : '+ 히어로 슬라이드로 사용'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
@@ -1433,64 +1611,334 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                   </button>
                 </div>
 
+                {/* PROJECT PAGE HEADER & CATEGORIES SETTINGS CARD */}
+                <div className="bg-neutral-50 border border-neutral-200 rounded-sm p-5 space-y-4">
+                  <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-[#F26B21]" />
+                      <h3 className="text-sm font-bold text-[#111111]">
+                        Projects Page Header & Filter Categories (프로젝트 상세/목록 상단 문구 및 카테고리 관리)
+                      </h3>
+                    </div>
+                    <span className="text-[11px] text-neutral-500 hidden sm:inline">
+                      웹사이트 Projects 페이지 상단 텍스트 및 필터 버튼 수정
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div>
+                      <label className="font-bold text-neutral-800 block mb-1">
+                        Page Eyebrow (상단 태그)
+                      </label>
+                      <input
+                        type="text"
+                        value={content.projectsCopy?.pageEyebrow ?? 'COMMERCIAL PORTFOLIO'}
+                        onChange={(e) => updateProjectsCopy({ pageEyebrow: e.target.value })}
+                        className="w-full bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 font-semibold"
+                        placeholder="COMMERCIAL PORTFOLIO"
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="font-bold text-neutral-800 block mb-1">
+                        Main Title (메인 타이틀)
+                      </label>
+                      <input
+                        type="text"
+                        value={content.projectsCopy?.pageTitle ?? 'Selected Commercial Projects'}
+                        onChange={(e) => updateProjectsCopy({ pageTitle: e.target.value })}
+                        className="w-full bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 font-bold"
+                        placeholder="Selected Commercial Projects"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="text-xs">
+                    <label className="font-bold text-neutral-800 block mb-1">
+                      Page Subtitle / Description (페이지 설명 문구)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={content.projectsCopy?.pageSubtitle ?? 'Explore our portfolio of completed tenant fit-outs, industrial facilities, retail flagship stores, and commercial transformations across Calgary.'}
+                      onChange={(e) => updateProjectsCopy({ pageSubtitle: e.target.value })}
+                      className="w-full bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 resize-none leading-relaxed"
+                      placeholder="Explore our portfolio of completed tenant fit-outs..."
+                    />
+                  </div>
+
+                  {/* Filter Categories Management */}
+                  <div className="pt-3 border-t border-neutral-200 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <label className="font-bold text-neutral-800 text-xs block">
+                          Project Filter Categories (카테고리 탭 목록)
+                        </label>
+                        <p className="text-[11px] text-neutral-500">
+                          프로젝트 필터 탭에 표시될 카테고리를 추가, 삭제, 수정할 수 있습니다.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateProjectsCopy({
+                            categories: ['Tenant Improvements', 'Office', 'Restaurant', 'Retail', 'Commercial Renovation', 'Industrial']
+                          });
+                          triggerSaveNotification('카테고리가 기본값으로 초기화되었습니다.');
+                        }}
+                        className="text-[11px] text-neutral-500 hover:text-[#F26B21] underline self-start sm:self-auto cursor-pointer"
+                      >
+                        기본 카테고리로 초기화
+                      </button>
+                    </div>
+
+                    {/* Current Category Badges */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(content.projectsCopy?.categories || ['Tenant Improvements', 'Office', 'Restaurant', 'Retail', 'Commercial Renovation', 'Industrial']).map((cat, idx, arr) => {
+                        const isEditingThis = editingCategoryIndex === idx;
+                        return (
+                          <div
+                            key={idx}
+                            className="bg-white border border-neutral-300 rounded-sm px-2.5 py-1.5 flex items-center gap-1.5 shadow-2xs text-xs"
+                          >
+                            {isEditingThis ? (
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="text"
+                                  value={editingCategoryValue}
+                                  onChange={(e) => setEditingCategoryValue(e.target.value)}
+                                  className="w-28 text-xs bg-neutral-50 border border-neutral-400 rounded-xs px-1.5 py-0.5"
+                                  autoFocus
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      if (editingCategoryValue.trim()) {
+                                        const newCats = [...arr];
+                                        newCats[idx] = editingCategoryValue.trim();
+                                        updateProjectsCopy({ categories: newCats });
+                                        setEditingCategoryIndex(null);
+                                      }
+                                    } else if (e.key === 'Escape') {
+                                      setEditingCategoryIndex(null);
+                                    }
+                                  }}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (editingCategoryValue.trim()) {
+                                      const newCats = [...arr];
+                                      newCats[idx] = editingCategoryValue.trim();
+                                      updateProjectsCopy({ categories: newCats });
+                                      setEditingCategoryIndex(null);
+                                    }
+                                  }}
+                                  className="text-emerald-600 hover:text-emerald-700 p-0.5"
+                                  title="Save"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingCategoryIndex(null)}
+                                  className="text-neutral-400 hover:text-neutral-600 p-0.5"
+                                  title="Cancel"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                <span className="font-semibold text-neutral-800">{cat}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingCategoryIndex(idx);
+                                    setEditingCategoryValue(cat);
+                                  }}
+                                  className="text-neutral-400 hover:text-neutral-700 p-0.5"
+                                  title="Rename category"
+                                >
+                                  <Edit3 className="w-3 h-3" />
+                                </button>
+                                {idx > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const newCats = [...arr];
+                                      const temp = newCats[idx - 1];
+                                      newCats[idx - 1] = newCats[idx];
+                                      newCats[idx] = temp;
+                                      updateProjectsCopy({ categories: newCats });
+                                    }}
+                                    className="text-neutral-400 hover:text-neutral-700 px-0.5"
+                                    title="Move left"
+                                  >
+                                    ←
+                                  </button>
+                                )}
+                                {idx < arr.length - 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const newCats = [...arr];
+                                      const temp = newCats[idx + 1];
+                                      newCats[idx + 1] = newCats[idx];
+                                      newCats[idx] = temp;
+                                      updateProjectsCopy({ categories: newCats });
+                                    }}
+                                    className="text-neutral-400 hover:text-neutral-700 px-0.5"
+                                    title="Move right"
+                                  >
+                                    →
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const newCats = arr.filter((_, i) => i !== idx);
+                                    updateProjectsCopy({ categories: newCats });
+                                  }}
+                                  className="text-neutral-400 hover:text-red-600 p-0.5"
+                                  title="Delete category"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Add Category Input */}
+                    <div className="flex items-center gap-2 max-w-sm pt-1">
+                      <input
+                        type="text"
+                        value={newCategoryInput}
+                        onChange={(e) => setNewCategoryInput(e.target.value)}
+                        placeholder="새 카테고리 이름 (예: Healthcare)"
+                        className="flex-1 bg-white border border-neutral-300 rounded-sm px-3 py-1.5 text-xs text-neutral-900"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && newCategoryInput.trim()) {
+                            const currentCats = content.projectsCopy?.categories || ['Tenant Improvements', 'Office', 'Restaurant', 'Retail', 'Commercial Renovation', 'Industrial'];
+                            if (!currentCats.includes(newCategoryInput.trim())) {
+                              updateProjectsCopy({ categories: [...currentCats, newCategoryInput.trim()] });
+                            }
+                            setNewCategoryInput('');
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (newCategoryInput.trim()) {
+                            const currentCats = content.projectsCopy?.categories || ['Tenant Improvements', 'Office', 'Restaurant', 'Retail', 'Commercial Renovation', 'Industrial'];
+                            if (!currentCats.includes(newCategoryInput.trim())) {
+                              updateProjectsCopy({ categories: [...currentCats, newCategoryInput.trim()] });
+                            }
+                            setNewCategoryInput('');
+                          }
+                        }}
+                        className="bg-[#111111] hover:bg-[#F26B21] text-white text-xs font-bold px-3 py-1.5 rounded-sm transition-colors cursor-pointer shrink-0"
+                      >
+                        + 추가
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Projects List Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {content.projects.map((proj) => (
-                    <div key={proj.id} className="border border-neutral-200 rounded-sm p-4 bg-neutral-50 space-y-3">
-                      <div className="relative aspect-[16/10] bg-neutral-900 rounded-sm overflow-hidden">
-                        <img
-                          src={proj.heroImage || undefined}
-                          alt={proj.title}
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute top-2 left-2 bg-white text-[10px] font-bold px-2 py-0.5 rounded-sm">
-                          {proj.category}
-                        </div>
-                        {proj.featured && (
-                          <div className="absolute top-2 right-2 bg-[#F26B21] text-white text-[10px] font-bold px-2 py-0.5 rounded-sm">
-                            Featured on Home
+                  {content.projects.map((proj) => {
+                    const isHeroSlide = !!proj.useInHeroSlideshow;
+                    return (
+                      <div key={proj.id} className="border border-neutral-200 rounded-sm p-4 bg-neutral-50 space-y-3">
+                        <div className="relative aspect-[16/10] bg-neutral-900 rounded-sm overflow-hidden">
+                          <img
+                            src={proj.heroImage || undefined}
+                            alt={proj.title}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute top-2 left-2 bg-white text-[10px] font-bold px-2 py-0.5 rounded-sm">
+                            {proj.category}
                           </div>
-                        )}
-                      </div>
+                          <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
+                            {isHeroSlide && (
+                              <div className="bg-[#111111] text-[#F26B21] border border-[#F26B21]/50 text-[10px] font-bold px-2 py-0.5 rounded-sm shadow-xs flex items-center gap-1">
+                                <Flame className="w-3 h-3 text-[#F26B21]" />
+                                <span>히어로 슬라이드쇼 노출</span>
+                              </div>
+                            )}
+                            {proj.featured && (
+                              <div className="bg-[#F26B21] text-white text-[10px] font-bold px-2 py-0.5 rounded-sm">
+                                Featured on Home
+                              </div>
+                            )}
+                          </div>
+                        </div>
 
-                      <div>
-                        <h3 className="text-base font-bold text-[#111111]">{proj.title}</h3>
-                        <p className="text-xs text-neutral-500">{proj.location} • {proj.sqFt}</p>
-                        <p className="text-xs text-neutral-600 mt-1 line-clamp-2">{proj.description}</p>
-                      </div>
+                        <div>
+                          <h3 className="text-base font-bold text-[#111111]">{proj.title || '(Untitled Project)'}</h3>
+                          <p className="text-xs text-neutral-500">{proj.location || 'Calgary, AB'} • {proj.sqFt || 'N/A'}</p>
+                          <p className="text-xs text-neutral-600 mt-1 line-clamp-2">{proj.description}</p>
+                        </div>
 
-                      <div className="pt-2 border-t border-neutral-200 flex items-center justify-between">
-                        <span className="text-[11px] text-neutral-500">
-                          {proj.gallery?.length || 0} gallery photos
-                        </span>
-                        <div className="flex items-center gap-2">
+                        {/* Quick Hero Slideshow Toggle Bar */}
+                        <div className="p-2 bg-white rounded-xs border border-neutral-200/80 flex items-center justify-between text-xs">
+                          <span className="text-[11px] font-bold text-neutral-700 flex items-center gap-1">
+                            <ImageIcon className="w-3 h-3 text-[#F26B21]" />
+                            <span>히어로 슬라이드 사용:</span>
+                          </span>
                           <button
+                            type="button"
                             onClick={() => {
-                              setEditingProject(proj);
-                              setIsCreatingProject(false);
+                              updateProject(proj.id, { useInHeroSlideshow: !isHeroSlide });
+                              triggerSaveNotification(
+                                !isHeroSlide
+                                  ? `"${proj.title}" 프로젝트가 히어로 슬라이드쇼에 등록되었습니다.`
+                                  : `"${proj.title}" 프로젝트가 히어로 슬라이드쇼에서 제외되었습니다.`
+                              );
                             }}
-                            className="text-xs font-bold text-[#111111] hover:text-[#F26B21] flex items-center gap-1 cursor-pointer"
+                            className={`px-2.5 py-0.5 text-[11px] font-bold rounded-xs transition-colors cursor-pointer ${
+                              isHeroSlide
+                                ? 'bg-orange-100 text-[#F26B21] border border-orange-300 hover:bg-orange-200'
+                                : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 border border-neutral-300'
+                            }`}
                           >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>Edit</span>
-                          </button>
-                          <span className="text-neutral-300">•</span>
-                          <button
-                            onClick={() => {
-                              if (confirm(`Delete project "${proj.title}"?`)) {
-                                deleteProject(proj.id);
-                                triggerSaveNotification('Project deleted');
-                              }
-                            }}
-                            className="text-xs font-bold text-neutral-400 hover:text-red-600 flex items-center gap-1 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Delete</span>
+                            {isHeroSlide ? '✓ 사용 중 (ON)' : '+ 미사용 (OFF)'}
                           </button>
                         </div>
+
+                        <div className="pt-2 border-t border-neutral-200 flex items-center justify-between">
+                          <span className="text-[11px] text-neutral-500">
+                            {proj.gallery?.length || 0} gallery photos
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                setEditingProject(proj);
+                                setIsCreatingProject(false);
+                              }}
+                              className="text-xs font-bold text-[#111111] hover:text-[#F26B21] flex items-center gap-1 cursor-pointer"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+                            <span className="text-neutral-300">•</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProjectToDelete(proj);
+                              }}
+                              className="text-xs font-bold text-red-500 hover:text-red-700 flex items-center gap-1 cursor-pointer px-1 py-0.5"
+                              title="Delete this project"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {/* Project Edit Modal */}
@@ -1499,7 +1947,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                     <div className="bg-white rounded-sm w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-5 shadow-2xl">
                       <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
                         <h3 className="text-lg font-bold text-[#111111]">
-                          {isCreatingProject ? 'Create New Project' : `Edit "${editingProject.title}"`}
+                          {isCreatingProject ? 'Create New Project' : `Edit "${editingProject.title || 'Untitled Project'}"`}
                         </h3>
                         <button
                           onClick={() => setEditingProject(null)}
@@ -1526,14 +1974,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                             <select
                               value={editingProject.category}
                               onChange={(e) => setEditingProject({ ...editingProject, category: e.target.value })}
-                              className="w-full text-sm bg-neutral-50 border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 cursor-pointer"
+                              className="w-full text-sm bg-neutral-50 border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 cursor-pointer font-medium"
                             >
-                              <option value="Office">Office</option>
-                              <option value="Tenant Improvements">Tenant Improvements</option>
-                              <option value="Retail">Retail</option>
-                              <option value="Restaurant">Restaurant</option>
-                              <option value="Industrial">Industrial</option>
-                              <option value="Commercial Renovation">Commercial Renovation</option>
+                              {Array.from(new Set([
+                                ...(content.projectsCopy?.categories || ['Tenant Improvements', 'Office', 'Restaurant', 'Retail', 'Commercial Renovation', 'Industrial']),
+                                editingProject.category
+                              ])).filter(Boolean).map((cat) => (
+                                <option key={cat} value={cat}>
+                                  {cat}
+                                </option>
+                              ))}
                             </select>
                           </div>
                         </div>
@@ -1560,14 +2010,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                           </div>
                         </div>
 
-                        <div>
+                        {/* Project Primary Cover Photo */}
+                        <div className="space-y-2">
                           <CloudflareImageUploader
-                            label="Project Primary Cover Photo (Portfolio Thumbnail)"
+                            label="Project Primary Cover Photo (Portfolio Thumbnail & Hero Slideshow)"
                             recommendedSize="1000x650 (Portfolio Card WebP)"
                             imageType="thumbnail"
                             value={editingProject.heroImage}
                             onChange={(url) => setEditingProject({ ...editingProject, heroImage: url })}
                           />
+
+                          {/* Hero Slideshow Toggle Option */}
+                          <div className="p-3.5 bg-orange-50/70 border border-orange-200 rounded-sm flex items-start gap-3">
+                            <input
+                              type="checkbox"
+                              id="heroSlideshowCheck"
+                              checked={editingProject.useInHeroSlideshow ?? false}
+                              onChange={(e) => setEditingProject({ ...editingProject, useInHeroSlideshow: e.target.checked })}
+                              className="w-4 h-4 text-[#F26B21] rounded-sm mt-0.5 cursor-pointer accent-[#F26B21]"
+                            />
+                            <div>
+                              <label htmlFor="heroSlideshowCheck" className="text-xs font-bold text-neutral-900 cursor-pointer block">
+                                메인 히어로 슬라이드쇼(Hero Slideshow)에 이 프로젝트 커버 사진 사용
+                              </label>
+                              <p className="text-[11px] text-neutral-600 mt-0.5 leading-relaxed">
+                                체크하면 웹사이트 메인 화면 최상단 전체화면 배경 슬라이드쇼에 이 프로젝트의 커버 사진과 정보가 자동으로 등록되어 순환 노출됩니다.
+                              </p>
+                            </div>
+                          </div>
                         </div>
 
                         <div>
@@ -1597,33 +2067,64 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
                         {/* Project Gallery Photos with Cloudflare Upload */}
                         <div className="space-y-3 pt-3 border-t border-neutral-200">
-                          <label className="font-bold text-neutral-800 block">
-                            Project Photo Gallery ({editingProject.gallery?.length || 0} photos)
-                          </label>
+                          <div className="flex items-center justify-between">
+                            <label className="font-bold text-neutral-800 block">
+                              Project Photo Gallery ({editingProject.gallery?.length || 0} photos)
+                            </label>
+                            <span className="text-[11px] text-neutral-500">
+                              * 사진 위 버튼을 눌러 프로젝트 커버 사진으로 지정할 수 있습니다.
+                            </span>
+                          </div>
                           
                           {/* Current Gallery Grid */}
                           {editingProject.gallery && editingProject.gallery.length > 0 && (
-                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                              {editingProject.gallery.map((imgUrl, gIdx) => (
-                                <div key={gIdx} className="relative aspect-[4/3] rounded-xs bg-neutral-900 border border-neutral-300 overflow-hidden group">
-                                  <img
-                                    src={imgUrl || undefined}
-                                    alt={`Gallery ${gIdx + 1}`}
-                                    className="w-full h-full object-cover"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const updatedGallery = editingProject.gallery.filter((_, i) => i !== gIdx);
-                                      setEditingProject({ ...editingProject, gallery: updatedGallery });
-                                    }}
-                                    className="absolute top-1 right-1 bg-red-600/90 text-white p-1 rounded-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                                    title="Delete photo"
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                  </button>
-                                </div>
-                              ))}
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                              {editingProject.gallery.map((imgUrl, gIdx) => {
+                                const isCurrentCover = editingProject.heroImage === imgUrl;
+                                return (
+                                  <div key={gIdx} className={`relative aspect-[4/3] rounded-xs bg-neutral-900 border overflow-hidden group ${
+                                    isCurrentCover ? 'border-[#F26B21] ring-2 ring-[#F26B21]/30' : 'border-neutral-300'
+                                  }`}>
+                                    <img
+                                      src={imgUrl || undefined}
+                                      alt={`Gallery ${gIdx + 1}`}
+                                      className="w-full h-full object-cover"
+                                    />
+                                    {isCurrentCover && (
+                                      <div className="absolute top-1 left-1 bg-[#F26B21] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-xs">
+                                        대표 커버
+                                      </div>
+                                    )}
+                                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-1.5">
+                                      <div className="flex justify-end">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const updatedGallery = editingProject.gallery.filter((_, i) => i !== gIdx);
+                                            setEditingProject({ ...editingProject, gallery: updatedGallery });
+                                          }}
+                                          className="bg-red-600 text-white p-1 rounded-xs hover:bg-red-700 transition-colors"
+                                          title="Delete photo"
+                                        >
+                                          <Trash2 className="w-3 h-3" />
+                                        </button>
+                                      </div>
+                                      {!isCurrentCover && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setEditingProject({ ...editingProject, heroImage: imgUrl });
+                                            triggerSaveNotification('대표 커버 사진이 변경되었습니다.');
+                                          }}
+                                          className="w-full bg-[#111111]/90 hover:bg-[#F26B21] text-white text-[10px] font-bold py-1 px-1.5 rounded-xs transition-colors text-center"
+                                        >
+                                          커버 사진으로 지정
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
                             </div>
                           )}
 
@@ -1652,38 +2153,110 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                             id="featuredCheck"
                             checked={editingProject.featured || false}
                             onChange={(e) => setEditingProject({ ...editingProject, featured: e.target.checked })}
-                            className="w-4 h-4 text-[#F26B21] rounded-sm"
+                            className="w-4 h-4 text-[#F26B21] rounded-sm accent-[#F26B21]"
                           />
                           <label htmlFor="featuredCheck" className="text-xs font-bold text-neutral-800 cursor-pointer">
-                            Feature this project on the Homepage
+                            Feature this project on the Homepage Projects Showcase section
                           </label>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-200">
+                      <div className="flex items-center justify-between gap-3 pt-4 border-t border-neutral-200">
+                        <div>
+                          {!isCreatingProject && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProjectToDelete(editingProject);
+                              }}
+                              className="px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                              <span>Delete Project</span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setEditingProject(null)}
+                            className="px-4 py-2 text-xs font-bold text-neutral-600 hover:text-[#111111] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isCreatingProject) {
+                                addProject(editingProject);
+                                triggerSaveNotification('Project created successfully!');
+                              } else {
+                                updateProject(editingProject.id, editingProject);
+                                triggerSaveNotification('Project updated successfully!');
+                              }
+                              setEditingProject(null);
+                            }}
+                            className="bg-[#111111] hover:bg-[#F26B21] text-white px-6 py-2.5 rounded-sm text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            Save Project
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* In-App Delete Project Confirmation Dialog (No window.confirm iframe issues) */}
+                {projectToDelete && (
+                  <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+                    <div className="bg-white rounded-sm w-full max-w-md p-6 space-y-4 shadow-2xl border border-neutral-200">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2.5 bg-red-100 rounded-full text-red-600">
+                          <Trash2 className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h3 className="text-base font-bold text-neutral-900">프로젝트 삭제 (Delete Project)</h3>
+                          <p className="text-xs text-neutral-500">포트폴리오에서 이 프로젝트를 삭제하시겠습니까?</p>
+                        </div>
+                      </div>
+
+                      <div className="p-3.5 bg-neutral-50 rounded-xs border border-neutral-200 text-xs space-y-1">
+                        <p className="font-bold text-neutral-900 text-sm">
+                          {projectToDelete.title || '(제목 없음 / Untitled Project)'}
+                        </p>
+                        <p className="text-neutral-500">
+                          카테고리: {projectToDelete.category} • 위치: {projectToDelete.location || 'Calgary, AB'}
+                        </p>
+                        {projectToDelete.gallery && projectToDelete.gallery.length > 0 && (
+                          <p className="text-[11px] text-neutral-400">
+                            포함된 갤러리 사진: {projectToDelete.gallery.length}장
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-end gap-3 pt-2">
                         <button
                           type="button"
-                          onClick={() => setEditingProject(null)}
-                          className="px-4 py-2 text-xs font-bold text-neutral-600 hover:text-[#111111] cursor-pointer"
+                          onClick={() => setProjectToDelete(null)}
+                          className="px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 rounded-sm border border-neutral-300 transition-colors cursor-pointer"
                         >
-                          Cancel
+                          취소 (Cancel)
                         </button>
-
                         <button
                           type="button"
                           onClick={() => {
-                            if (isCreatingProject) {
-                              addProject(editingProject);
-                              triggerSaveNotification('Project created successfully!');
-                            } else {
-                              updateProject(editingProject.id, editingProject);
-                              triggerSaveNotification('Project updated successfully!');
+                            deleteProject(projectToDelete.id);
+                            if (editingProject?.id === projectToDelete.id) {
+                              setEditingProject(null);
                             }
-                            setEditingProject(null);
+                            setProjectToDelete(null);
+                            triggerSaveNotification('프로젝트가 성공적으로 삭제되었습니다 (Project deleted)');
                           }}
-                          className="bg-[#111111] hover:bg-[#F26B21] text-white px-6 py-2.5 rounded-sm text-xs font-bold transition-colors cursor-pointer"
+                          className="px-5 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-sm transition-colors cursor-pointer shadow-xs"
                         >
-                          Save Project
+                          삭제 확인 (Confirm Delete)
                         </button>
                       </div>
                     </div>
@@ -1700,6 +2273,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                   <p className="text-xs text-neutral-500 mt-0.5">
                     Edit the 4 core service pillars: General Contracting, Tenant Improvements, Commercial Renovations, and Project Management.
                   </p>
+                </div>
+
+                {/* Shared Page & Section Header Settings */}
+                <div className="p-4 bg-orange-50/60 border border-orange-200 rounded-sm space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-[#F26B21]" />
+                      서비스 공통 헤더 설정 (메인 페이지 및 서비스 상세 페이지 연동)
+                    </span>
+                    <span className="text-[11px] text-[#F26B21] font-semibold">자동 양방향 동기화</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-[11px] font-medium text-neutral-700 block mb-1">서비스 섹션/페이지 제목</label>
+                      <input
+                        type="text"
+                        value={content.homeCopy.servicesTitle || 'Commercial Construction Services'}
+                        onChange={(e) => {
+                          updateHomeCopy({ servicesTitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-neutral-700 block mb-1">서비스 섹션/페이지 부제목 및 설명</label>
+                      <input
+                        type="text"
+                        value={content.homeCopy.servicesSubtitle || 'Turnkey construction delivery across Calgary—combining engineering precision, skilled trade coordination, and proactive project management.'}
+                        onChange={(e) => {
+                          updateHomeCopy({ servicesSubtitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="space-y-6">
@@ -1798,6 +2408,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                   </p>
                 </div>
 
+                {/* Shared Page & Section Header Settings */}
+                <div className="p-4 bg-orange-50/60 border border-orange-200 rounded-sm space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-[#F26B21]" />
+                      산업 분야 공통 헤더 설정 (메인 페이지 및 인더스트리 상세 페이지 연동)
+                    </span>
+                    <span className="text-[11px] text-[#F26B21] font-semibold">자동 양방향 동기화</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-[11px] font-medium text-neutral-700 block mb-1">산업 분야 섹션/페이지 제목</label>
+                      <input
+                        type="text"
+                        value={content.homeCopy.industriesTitle || 'Industries We Serve'}
+                        onChange={(e) => {
+                          updateHomeCopy({ industriesTitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-neutral-700 block mb-1">산업 분야 섹션/페이지 부제목 및 설명</label>
+                      <input
+                        type="text"
+                        value={content.homeCopy.industriesSubtitle || 'Select an industry below to view code standards, mechanical requirements, and commercial execution details.'}
+                        onChange={(e) => {
+                          updateHomeCopy({ industriesSubtitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <div className="space-y-6">
                   {content.industries.map((industry) => (
                     <div key={industry.id} className="p-5 border border-neutral-200 rounded-sm bg-neutral-50 space-y-4">
@@ -1884,22 +2531,67 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
             {/* TAB 6: ABOUT US */}
             {activeTab === 'about' && (
-              <div className="bg-white border border-neutral-200 rounded-sm p-6 sm:p-8 space-y-6 shadow-xs">
+              <div className="bg-white border border-neutral-200 rounded-sm p-6 sm:p-8 space-y-8 shadow-xs">
                 <div className="border-b border-neutral-200 pb-4">
                   <div className="flex items-center gap-2">
                     <FileText className="w-5 h-5 text-[#F26B21]" />
-                    <h2 className="text-xl font-bold text-[#111111]">About Us (어바웃 소개 & 대표 메시지)</h2>
+                    <h2 className="text-xl font-bold text-[#111111]">About Us 페이지 전체 문구 & 사진 관리</h2>
                   </div>
                   <p className="text-xs text-neutral-500 mt-0.5">
-                    회사 소개 페이지의 대표자 프로필 사진, 직책, 대표자 철학 인용문, 상세 소개글(Bio)을 관리합니다.
+                    회사 소개 페이지(상단 헤더, 대표자 리더십 메시지, 02 Who We Are, 03 Our Mission, 04 The Difference 차별점)의 모든 텍스트와 이미지를 실시간으로 편집합니다.
                   </p>
                 </div>
 
-                {/* About Page Leadership Section */}
+                {/* Section 0: Page Header */}
+                <div className="p-5 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
+                  <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 block">
+                    1. 페이지 상단 헤더 (Page Header)
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">상단 태그 문구 (Eyebrow)</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.pageEyebrow || 'ABOUT OUR COMPANY'}
+                        onChange={(e) => {
+                          updateAboutCopy({ pageEyebrow: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">메인 타이틀 (Page Title)</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.pageTitle}
+                        onChange={(e) => {
+                          updateAboutCopy({ pageTitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">서브 설명문 (Page Subtitle)</label>
+                      <textarea
+                        rows={2}
+                        value={content.aboutCopy.pageSubtitle}
+                        onChange={(e) => {
+                          updateAboutCopy({ pageSubtitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 1: Leadership & Owner Message */}
                 <div className="p-5 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-800 flex items-center gap-2">
                     <User className="w-4 h-4 text-[#F26B21]" />
-                    <span>Principal Leadership & Owner Message (대표자 프로필 및 인사말)</span>
+                    <span>2. 대표자 프로필 및 인사말 (Principal Leadership & Message)</span>
                   </h3>
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
@@ -1918,6 +2610,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
                     <div className="space-y-4">
                       <div>
+                        <label className="text-xs font-bold text-neutral-800 block mb-1">대표자 성함 / 명칭 (Leader Name)</label>
+                        <input
+                          type="text"
+                          value={content.aboutCopy.leaderName || 'Direct Owner Supervision'}
+                          onChange={(e) => {
+                            updateAboutCopy({ leaderName: e.target.value });
+                            triggerSaveNotification();
+                          }}
+                          className="w-full text-sm bg-white border border-neutral-300 rounded-sm px-3.5 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+
+                      <div>
                         <label className="text-xs font-bold text-neutral-800 block mb-1">직책 및 타이틀 (Leadership Title)</label>
                         <input
                           type="text"
@@ -1927,20 +2632,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                             triggerSaveNotification();
                           }}
                           placeholder="Principal / Managing Director"
-                          className="w-full text-sm bg-white border border-neutral-300 rounded-sm px-3.5 py-2.5 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                          className="w-full text-sm bg-white border border-neutral-300 rounded-sm px-3.5 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-bold text-neutral-800 block mb-1">서브 텍스트 (Subtext)</label>
+                        <input
+                          type="text"
+                          value={content.aboutCopy.leaderSubtext || 'On-site leadership on every commercial build'}
+                          onChange={(e) => {
+                            updateAboutCopy({ leaderSubtext: e.target.value });
+                            triggerSaveNotification();
+                          }}
+                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3.5 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
                         />
                       </div>
 
                       <div>
                         <label className="text-xs font-bold text-neutral-800 block mb-1">대표자 핵심 철학 인용구 (Featured Leadership Quote)</label>
                         <textarea
-                          rows={3}
+                          rows={2}
                           value={content.aboutCopy.leaderQuote}
                           onChange={(e) => {
                             updateAboutCopy({ leaderQuote: e.target.value });
                             triggerSaveNotification();
                           }}
-                          placeholder="Commercial construction is not merely about erecting walls; it is about building the infrastructure that fuels business growth."
                           className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
                         />
                       </div>
@@ -1972,6 +2689,338 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         }}
                         className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
                       />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 2: 02 / Who We Are */}
+                <div className="p-5 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
+                  <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 block">
+                    3. 02 / Who We Are 섹션
+                  </span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">상단 소제목 문구</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.whoWeAreEyebrow || '02 / WHO WE ARE'}
+                        onChange={(e) => {
+                          updateAboutCopy({ whoWeAreEyebrow: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">메인 헤드라인 타이틀</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.whoWeAreTitle}
+                        onChange={(e) => {
+                          updateAboutCopy({ whoWeAreTitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">본문 첫 번째 단락</label>
+                      <textarea
+                        rows={2}
+                        value={content.aboutCopy.whoWeAreText1}
+                        onChange={(e) => {
+                          updateAboutCopy({ whoWeAreText1: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">본문 두 번째 단락</label>
+                      <textarea
+                        rows={2}
+                        value={content.aboutCopy.whoWeAreText2}
+                        onChange={(e) => {
+                          updateAboutCopy({ whoWeAreText2: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">통계 1번 숫자</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.whoWeAreStat1Number || '100%'}
+                        onChange={(e) => {
+                          updateAboutCopy({ whoWeAreStat1Number: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">통계 1번 설명</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.whoWeAreStat1Label || 'Commercial & Industrial Focus'}
+                        onChange={(e) => {
+                          updateAboutCopy({ whoWeAreStat1Label: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">통계 2번 텍스트</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.whoWeAreStat2Number || 'Alberta Wide'}
+                        onChange={(e) => {
+                          updateAboutCopy({ whoWeAreStat2Number: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">통계 2번 설명</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.whoWeAreStat2Label || 'Calgary, Surrounding & Edmonton'}
+                        onChange={(e) => {
+                          updateAboutCopy({ whoWeAreStat2Label: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2 pt-2 border-t border-neutral-200">
+                      <CloudflareImageUploader
+                        label="02 섹션 우측 사진 (Who We Are Image)"
+                        recommendedSize="1600x1200 (4:3 WebP)"
+                        imageType="about"
+                        value={content.aboutCopy.whoWeAreImage}
+                        onChange={(url) => {
+                          updateAboutCopy({ whoWeAreImage: url });
+                          triggerSaveNotification('Who We Are 사진이 변경되었습니다.');
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 3: 03 / Our Mission */}
+                <div className="p-5 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
+                  <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 block">
+                    4. 03 / Our Mission 섹션
+                  </span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">상단 소제목 문구</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.missionEyebrow || '03 / OUR MISSION'}
+                        onChange={(e) => {
+                          updateAboutCopy({ missionEyebrow: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">메인 헤드라인 타이틀</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.missionTitle}
+                        onChange={(e) => {
+                          updateAboutCopy({ missionTitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">미션 설명 본문</label>
+                      <textarea
+                        rows={3}
+                        value={content.aboutCopy.missionText}
+                        onChange={(e) => {
+                          updateAboutCopy({ missionText: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">특징 1번 제목</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.missionFeature1Title || 'Predictable Budgets & Schedules'}
+                        onChange={(e) => {
+                          updateAboutCopy({ missionFeature1Title: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">특징 1번 설명</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.missionFeature1Text || 'We operate with honest, thorough pre-construction estimates that eliminate hidden surprise change orders.'}
+                        onChange={(e) => {
+                          updateAboutCopy({ missionFeature1Text: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">특징 2번 제목</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.missionFeature2Title || 'Red Seal Craftsmanship'}
+                        onChange={(e) => {
+                          updateAboutCopy({ missionFeature2Title: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">특징 2번 설명</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.missionFeature2Text || 'Every trade partner we deploy is thoroughly vetted, licensed, insured, and held to high architectural finish tolerances.'}
+                        onChange={(e) => {
+                          updateAboutCopy({ missionFeature2Text: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2 pt-2 border-t border-neutral-200">
+                      <CloudflareImageUploader
+                        label="03 섹션 좌측 사진 (Mission Image)"
+                        recommendedSize="1600x1200 (4:3 WebP)"
+                        imageType="about"
+                        value={content.aboutCopy.missionImage}
+                        onChange={(url) => {
+                          updateAboutCopy({ missionImage: url });
+                          triggerSaveNotification('Mission 사진이 변경되었습니다.');
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 4: 04 / The Difference (Why Topbuild) */}
+                <div className="p-5 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
+                  <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 block">
+                    5. 04 / The Difference (Why Topbuild) 섹션
+                  </span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">상단 소제목 문구</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.whyEyebrow || '04 / THE DIFFERENCE'}
+                        onChange={(e) => {
+                          updateAboutCopy({ whyEyebrow: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">메인 헤드라인 타이틀</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.whyTitle || 'Why TOPBUILD Construction'}
+                        onChange={(e) => {
+                          updateAboutCopy({ whyTitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">섹션 서브 설명문</label>
+                      <input
+                        type="text"
+                        value={content.aboutCopy.whySubtitle || 'Why leading Alberta business owners, property managers, and tenants choose us for their commercial spaces.'}
+                        onChange={(e) => {
+                          updateAboutCopy({ whySubtitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 pt-2 border-t border-neutral-200">
+                    <label className="text-xs font-bold text-neutral-800 block">4대 핵심 차별점 항목 (Pillars)</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {(content.aboutCopy.whyPillars || []).map((pillar, idx) => (
+                        <div key={idx} className="p-3 bg-white border border-neutral-300 rounded-sm space-y-2">
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={pillar.number}
+                              onChange={(e) => {
+                                const newPillars = [...content.aboutCopy.whyPillars];
+                                newPillars[idx] = { ...newPillars[idx], number: e.target.value };
+                                updateAboutCopy({ whyPillars: newPillars });
+                                triggerSaveNotification();
+                              }}
+                              className="w-14 text-xs font-mono font-bold bg-neutral-50 border border-neutral-200 px-2 py-1 rounded-sm text-[#F26B21]"
+                            />
+                            <input
+                              type="text"
+                              value={pillar.title}
+                              onChange={(e) => {
+                                const newPillars = [...content.aboutCopy.whyPillars];
+                                newPillars[idx] = { ...newPillars[idx], title: e.target.value };
+                                updateAboutCopy({ whyPillars: newPillars });
+                                triggerSaveNotification();
+                              }}
+                              className="flex-1 text-xs font-bold bg-neutral-50 border border-neutral-200 px-2 py-1 rounded-sm text-neutral-900"
+                            />
+                          </div>
+                          <textarea
+                            rows={2}
+                            value={pillar.description}
+                            onChange={(e) => {
+                              const newPillars = [...content.aboutCopy.whyPillars];
+                              newPillars[idx] = { ...newPillars[idx], description: e.target.value };
+                              updateAboutCopy({ whyPillars: newPillars });
+                              triggerSaveNotification();
+                            }}
+                            className="w-full text-xs bg-neutral-50 border border-neutral-200 px-2 py-1 rounded-sm text-neutral-700"
+                          />
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>

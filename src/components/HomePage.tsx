@@ -131,10 +131,10 @@ export const HomePage: React.FC<HomePageProps> = ({
               Capabilities
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#111111]">
-              {homeCopy.servicesTitle || 'Commercial Services'}
+              {homeCopy.servicesTitle || 'Commercial Construction Services'}
             </h2>
             <p className="text-sm sm:text-base text-neutral-600 mt-2 leading-relaxed">
-              {homeCopy.servicesSubtitle || 'From early pre-construction planning and landlord approvals to full tenant fit-outs and turnkey building handovers.'}
+              {homeCopy.servicesSubtitle || 'Turnkey construction delivery across Calgary—combining engineering precision, skilled trade coordination, and proactive project management.'}
             </p>
           </div>
 
@@ -184,8 +184,8 @@ export const HomePage: React.FC<HomePageProps> = ({
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#111111]">
                 {homeCopy.industriesTitle || 'Industries We Serve'}
               </h2>
-              <p className="text-sm text-neutral-600 mt-1.5 leading-relaxed">
-                {homeCopy.industriesSubtitle || 'Specialized commercial general contracting across key Calgary commercial and industrial market sectors.'}
+              <p className="text-sm sm:text-base text-neutral-600 mt-2 leading-relaxed">
+                {homeCopy.industriesSubtitle || 'Select an industry below to view code standards, mechanical requirements, and commercial execution details.'}
               </p>
             </div>
             <button
@@ -241,7 +241,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
             <div className="space-y-3.5">
               <span className="text-[#F26B21] text-xs font-bold uppercase tracking-wider block">
-                About {company.name}
+                {homeCopy.aboutPreviewEyebrow || `ABOUT ${company.name.toUpperCase()}`}
               </span>
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#111111] leading-tight">
                 {homeCopy.aboutPreviewTitle || 'Craftsmanship, Transparency & Calgary Reliability'}
@@ -260,7 +260,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   }}
                   className="bg-[#111111] hover:bg-[#F26B21] text-white text-xs font-semibold px-6 py-3 rounded-sm transition-colors duration-200 inline-flex items-center gap-2 cursor-pointer"
                 >
-                  <span>Learn More</span>
+                  <span>{homeCopy.aboutPreviewCtaText || 'Learn More'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -269,7 +269,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* Right Photography Column */}
             <div className="relative aspect-[4/3] bg-neutral-200 rounded-sm overflow-hidden shadow-xs border border-neutral-200">
               <img
-                src={homeCopy.aboutPreviewImage}
+                src={homeCopy.aboutPreviewImage || 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1600&q=85'}
                 alt="Commercial Jobsite Craftsmanship"
                 className="w-full h-full object-cover"
                 loading="lazy"

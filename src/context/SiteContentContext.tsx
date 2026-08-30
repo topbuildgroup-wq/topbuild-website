@@ -8,6 +8,7 @@ import {
   HeroSlide, 
   HomeCopy, 
   AboutCopy, 
+  ProjectsCopy,
   StorageSettings,
   EmailTemplateSettings 
 } from '../types';
@@ -76,20 +77,23 @@ export const INITIAL_HOME_COPY: HomeCopy = {
   heroCtaText: 'Explore Projects',
   featuredProjectsTitle: 'Featured Projects',
   featuredProjectsSubtitle: 'Explore our latest commercial tenant buildouts, industrial facilities, and renovations across Calgary and Alberta.',
-  servicesTitle: 'Commercial Services',
-  servicesSubtitle: 'From early pre-construction planning and landlord approvals to full tenant fit-outs and turnkey building handovers.',
+  servicesTitle: 'Commercial Construction Services',
+  servicesSubtitle: 'Turnkey construction delivery across Calgary—combining engineering precision, skilled trade coordination, and proactive project management.',
   industriesTitle: 'Industries We Serve',
-  industriesSubtitle: 'Specialized commercial general contracting across key Calgary commercial and industrial market sectors.',
+  industriesSubtitle: 'Select an industry below to view code standards, mechanical requirements, and commercial execution details.',
+  aboutPreviewEyebrow: 'ABOUT TOPBUILD CONSTRUCTION',
   aboutPreviewTitle: 'Craftsmanship, Transparency & Calgary Reliability',
   aboutPreviewText1: 'TOPBUILD Construction is a premier commercial general contractor based in Calgary, Alberta. We combine the agility, personal oversight, and care of a dedicated local builder with the technical rigor and safety standards required for complex commercial builds.',
   aboutPreviewText2: 'Whether executing full-floor downtown office fit-outs, industrial warehouse conversions, or high-end retail spaces, we deliver certainty in cost, schedule, and quality.',
   aboutPreviewImage: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1600&q=85',
   aboutPreviewBadge: 'Calgary Commercial Builder • Quality Guaranteed',
+  aboutPreviewCtaText: 'Learn More',
   ctaTitle: 'Ready to Build Your Next Commercial Space?',
   ctaSubtitle: 'Connect with our Calgary pre-construction and estimating team to discuss your project scope, budget models, or drawing reviews.'
 };
 
 export const INITIAL_ABOUT_COPY: AboutCopy = {
+  pageEyebrow: 'ABOUT OUR COMPANY',
   pageTitle: 'A Dedicated Commercial Builder Built on Trust',
   pageSubtitle: 'TOPBUILD Construction is an established commercial general contractor serving Calgary, the Greater Calgary Area, and Edmonton with hands-on leadership and craftsmanship.',
   leaderName: 'Direct Owner Supervision',
@@ -99,13 +103,26 @@ export const INITIAL_ABOUT_COPY: AboutCopy = {
   leaderBio1: 'Welcome to TOPBUILD Construction. As the owner and principal, my philosophy is built on a straightforward principle: commercial clients deserve direct access to the decision-makers who actually manage their project and stand behind the work.',
   leaderBio2: 'Rather than delegating your commercial investment through layers of middlemen and bureaucracy, our leadership remains intimately involved on job sites daily across Calgary and surrounding regions. From initial budget planning and trade vetting to final municipal inspection and handover, we take personal accountability for schedule certainty, structural integrity, and architectural finish quality.',
   leaderImage: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1200&q=85',
+  whoWeAreEyebrow: '02 / WHO WE ARE',
   whoWeAreTitle: "Calgary's Agile & Detail-Focused General Contractor",
   whoWeAreText1: 'Founded with a commitment to elevate commercial contracting standards in Southern and Central Alberta, TOPBUILD provides full-scope general contracting, interior fit-outs, and construction management.',
   whoWeAreText2: 'We believe the best projects happen when clients have direct access to senior decision-makers. Unlike impersonal conglomerates where projects get lost in bureaucracy, our team is actively on site, ensuring strict adherence to schedules and finishes.',
   whoWeAreImage: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1600&q=85',
+  whoWeAreStat1Number: '100%',
+  whoWeAreStat1Label: 'Commercial & Industrial Focus',
+  whoWeAreStat2Number: 'Alberta Wide',
+  whoWeAreStat2Label: 'Calgary, Surrounding & Edmonton',
+  missionEyebrow: '03 / OUR MISSION',
   missionTitle: 'To Deliver Certainty, Speed, and Quality in Every Space We Build',
   missionText: 'Our mission is straightforward: to eliminate friction from commercial construction. We build spaces that empower businesses to thrive, while providing owners and developers with total financial and schedule transparency.',
   missionImage: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1600&q=85',
+  missionFeature1Title: 'Predictable Budgets & Schedules',
+  missionFeature1Text: 'We operate with honest, thorough pre-construction estimates that eliminate hidden surprise change orders.',
+  missionFeature2Title: 'Red Seal Craftsmanship',
+  missionFeature2Text: 'Every trade partner we deploy is thoroughly vetted, licensed, insured, and held to high architectural finish tolerances.',
+  whyEyebrow: '04 / THE DIFFERENCE',
+  whyTitle: 'Why TOPBUILD Construction',
+  whySubtitle: 'Why leading Alberta business owners, property managers, and tenants choose us for their commercial spaces.',
   whyPillars: [
     {
       number: '01.',
@@ -128,6 +145,13 @@ export const INITIAL_ABOUT_COPY: AboutCopy = {
       description: 'In-depth familiarity with local building codes, safety inspection milestones, and rapid occupancy permit clearances.'
     }
   ]
+};
+
+export const INITIAL_PROJECTS_COPY: ProjectsCopy = {
+  pageEyebrow: 'COMMERCIAL PORTFOLIO',
+  pageTitle: 'Selected Commercial Projects',
+  pageSubtitle: 'Explore our portfolio of completed tenant fit-outs, industrial facilities, retail flagship stores, and commercial transformations across Calgary.',
+  categories: ['Tenant Improvements', 'Office', 'Restaurant', 'Retail', 'Commercial Renovation', 'Industrial']
 };
 
 export const INITIAL_STORAGE_SETTINGS: StorageSettings = {
@@ -160,11 +184,13 @@ export const INITIAL_SITE_CONTENT: SiteContentData = {
     headerCtaLink: 'contact'
   },
   heroSlides: INITIAL_HERO_SLIDES,
+  heroSlideshowInterval: 5.5,
   projects: FEATURED_PROJECTS,
   services: SERVICES_LIST,
   industries: INDUSTRIES_LIST,
   homeCopy: INITIAL_HOME_COPY,
   aboutCopy: INITIAL_ABOUT_COPY,
+  projectsCopy: INITIAL_PROJECTS_COPY,
   storageSettings: INITIAL_STORAGE_SETTINGS,
   emailTemplates: INITIAL_EMAIL_TEMPLATES,
   lastUpdated: new Date().toISOString()
@@ -177,6 +203,7 @@ interface SiteContentContextType {
   content: SiteContentData;
   updateCompany: (company: Partial<CompanyDetails>) => void;
   updateHeroSlides: (slides: HeroSlide[]) => void;
+  updateHeroSlideshowInterval: (seconds: number) => void;
   updateProjects: (projects: Project[]) => void;
   addProject: (project: Project) => void;
   updateProject: (id: string, project: Partial<Project>) => void;
@@ -187,6 +214,7 @@ interface SiteContentContextType {
   updateIndustry: (id: string, industry: Partial<IndustryItem>) => void;
   updateHomeCopy: (copy: Partial<HomeCopy>) => void;
   updateAboutCopy: (copy: Partial<AboutCopy>) => void;
+  updateProjectsCopy: (copy: Partial<ProjectsCopy>) => void;
   updateStorageSettings: (settings: Partial<StorageSettings>) => void;
   updateEmailTemplates: (templates: Partial<EmailTemplateSettings>) => void;
   resetToDefaults: () => void;
@@ -220,6 +248,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
           company: { ...INITIAL_SITE_CONTENT.company, ...parsed.company },
           homeCopy: { ...INITIAL_SITE_CONTENT.homeCopy, ...parsed.homeCopy },
           aboutCopy: { ...INITIAL_SITE_CONTENT.aboutCopy, ...parsed.aboutCopy },
+          projectsCopy: { ...INITIAL_PROJECTS_COPY, ...(parsed.projectsCopy || {}) },
           storageSettings: { ...INITIAL_SITE_CONTENT.storageSettings, ...parsed.storageSettings },
           emailTemplates: { ...INITIAL_SITE_CONTENT.emailTemplates, ...parsed.emailTemplates },
         };
@@ -418,6 +447,19 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   };
 
+  const updateHeroSlideshowInterval = (seconds: number) => {
+    const safeSeconds = Math.max(2, Math.min(60, Number(seconds) || 5.5));
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        heroSlideshowInterval: safeSeconds,
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
   const updateProjects = (projects: Project[]) => {
     setContent((prev) => {
       const updated = {
@@ -531,6 +573,18 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const updated = {
         ...prev,
         aboutCopy: { ...prev.aboutCopy, ...partial },
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateProjectsCopy = (partial: Partial<ProjectsCopy>) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        projectsCopy: { ...(prev.projectsCopy || INITIAL_PROJECTS_COPY), ...partial },
         lastUpdated: new Date().toISOString()
       };
       persistContent(updated);
@@ -744,6 +798,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
         content,
         updateCompany,
         updateHeroSlides,
+        updateHeroSlideshowInterval,
         updateProjects,
         addProject,
         updateProject,
@@ -754,6 +809,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
         updateIndustry,
         updateHomeCopy,
         updateAboutCopy,
+        updateProjectsCopy,
         updateStorageSettings,
         updateEmailTemplates,
         resetToDefaults,

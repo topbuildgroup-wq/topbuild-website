@@ -22,10 +22,10 @@ export const IndustriesPage: React.FC<IndustriesPageProps> = ({ onSelectIndustry
               Sectors & Environments
             </span>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#111111] leading-tight">
-              Industries We Serve
+              {content.homeCopy?.industriesTitle || 'Industries We Serve'}
             </h1>
             <p className="text-base sm:text-lg text-neutral-600 leading-relaxed pt-1">
-              Select an industry below to view code standards, mechanical requirements, and commercial execution details.
+              {content.homeCopy?.industriesSubtitle || 'Select an industry below to view code standards, mechanical requirements, and commercial execution details.'}
             </p>
           </div>
         </div>

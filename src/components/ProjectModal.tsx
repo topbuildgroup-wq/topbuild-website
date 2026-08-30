@@ -13,9 +13,12 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, on
 
   if (!project) return null;
 
-  const allImages = [project.heroImage, ...(project.gallery || [])].filter(
-    (img, idx, arr) => arr.indexOf(img) === idx
-  );
+  const fallbackImage = 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1600&q=85';
+  const allImages = [project.heroImage, ...(project.gallery || [])]
+    .map((img) => (img ? String(img).trim() : ''))
+    .filter((img, idx, arr): img is string => img.length > 0 && arr.indexOf(img) === idx);
+
+  const activeImage = allImages[activeImageIndex] || allImages[0] || fallbackImage;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-sm overflow-y-auto">
@@ -32,7 +35,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, on
         {/* Hero Gallery Stage */}
         <div className="relative bg-neutral-900 h-72 sm:h-96 md:h-[420px] overflow-hidden">
           <img
-            src={allImages[activeImageIndex] || project.heroImage}
+            src={activeImage}
             alt={project.title}
             className="w-full h-full object-cover transition-opacity duration-300"
           />

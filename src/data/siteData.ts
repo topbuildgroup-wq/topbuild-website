@@ -40,6 +40,7 @@ export const FEATURED_PROJECTS: Project[] = [
       'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=1400&q=80',
     ],
     featured: true,
+    useInHeroSlideshow: true,
   },
   {
     id: 'foothills-industrial-distribution',
@@ -62,6 +63,7 @@ export const FEATURED_PROJECTS: Project[] = [
       'https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=1400&q=80',
     ],
     featured: true,
+    useInHeroSlideshow: true,
   },
   {
     id: 'kensington-culinary-restaurant',
@@ -84,6 +86,7 @@ export const FEATURED_PROJECTS: Project[] = [
       'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1400&q=80',
     ],
     featured: true,
+    useInHeroSlideshow: true,
   },
   {
     id: 'stephen-avenue-retail',
@@ -106,6 +109,7 @@ export const FEATURED_PROJECTS: Project[] = [
       'https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?auto=format&fit=crop&w=1400&q=80',
     ],
     featured: true,
+    useInHeroSlideshow: true,
   },
   {
     id: 'quarry-park-office-fitout',

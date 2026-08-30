@@ -18,25 +18,27 @@ export const TopBuildLogo: React.FC<TopBuildLogoProps> = ({ variant = 'dark', po
     : (company.logoType || 'default');
 
   // Select appropriate custom image URL based on surface and background tone
-  let customUrl: string | undefined;
+  let rawUrl: string | undefined;
   if (isFooter) {
-    customUrl = company.customFooterLogoUrl || company.customLogoDarkBgUrl || company.customLogoUrl;
+    rawUrl = company.customFooterLogoUrl || company.customLogoDarkBgUrl || company.customLogoUrl;
   } else {
     if (isLight) {
       // Dark background surface (e.g. Hero transparent navbar) -> Light/White logo
-      customUrl = company.customLogoDarkBgUrl || company.customLogoUrl;
+      rawUrl = company.customLogoDarkBgUrl || company.customLogoUrl;
     } else {
       // Light background surface (e.g. Scrolled white navbar or white page) -> Dark logo
-      customUrl = company.customLogoLightBgUrl || company.customLogoUrl;
+      rawUrl = company.customLogoLightBgUrl || company.customLogoUrl;
     }
   }
 
-  if (logoType === 'custom_image' && customUrl) {
+  const cleanUrl = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+
+  if (logoType === 'custom_image' && cleanUrl.length > 0) {
     return (
       <div className={`flex items-center select-none ${className}`}>
         <img
-          src={customUrl}
-          alt={company.name}
+          src={cleanUrl}
+          alt={company.name || 'TOPBUILD'}
           className="h-8 max-w-[200px] object-contain"
           onError={(e) => {
             // Fallback if custom image fails to load

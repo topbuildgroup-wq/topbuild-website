@@ -11,6 +11,7 @@ export interface Project {
   gallery: string[];
   sqFt?: string;
   featured?: boolean;
+  useInHeroSlideshow?: boolean;
 }
 
 export interface ServiceItem {
@@ -82,16 +83,19 @@ export interface HomeCopy {
   servicesSubtitle: string;
   industriesTitle: string;
   industriesSubtitle: string;
+  aboutPreviewEyebrow?: string;
   aboutPreviewTitle: string;
   aboutPreviewText1: string;
   aboutPreviewText2: string;
   aboutPreviewImage: string;
   aboutPreviewBadge: string;
+  aboutPreviewCtaText?: string;
   ctaTitle: string;
   ctaSubtitle: string;
 }
 
 export interface AboutCopy {
+  pageEyebrow?: string;
   pageTitle: string;
   pageSubtitle: string;
   leaderName: string;
@@ -101,13 +105,26 @@ export interface AboutCopy {
   leaderBio1: string;
   leaderBio2: string;
   leaderImage: string;
+  whoWeAreEyebrow?: string;
   whoWeAreTitle: string;
   whoWeAreText1: string;
   whoWeAreText2: string;
   whoWeAreImage: string;
+  whoWeAreStat1Number?: string;
+  whoWeAreStat1Label?: string;
+  whoWeAreStat2Number?: string;
+  whoWeAreStat2Label?: string;
+  missionEyebrow?: string;
   missionTitle: string;
   missionText: string;
   missionImage: string;
+  missionFeature1Title?: string;
+  missionFeature1Text?: string;
+  missionFeature2Title?: string;
+  missionFeature2Text?: string;
+  whyEyebrow?: string;
+  whyTitle?: string;
+  whySubtitle?: string;
   whyPillars: {
     number: string;
     title: string;
@@ -136,14 +153,23 @@ export interface EmailTemplateSettings {
   adminRecipientEmail: string;
 }
 
+export interface ProjectsCopy {
+  pageEyebrow: string;
+  pageTitle: string;
+  pageSubtitle: string;
+  categories?: string[];
+}
+
 export interface SiteContentData {
   company: CompanyDetails;
   heroSlides: HeroSlide[];
+  heroSlideshowInterval?: number;
   projects: Project[];
   services: ServiceItem[];
   industries: IndustryItem[];
   homeCopy: HomeCopy;
   aboutCopy: AboutCopy;
+  projectsCopy?: ProjectsCopy;
   storageSettings: StorageSettings;
   emailTemplates: EmailTemplateSettings;
   lastUpdated: string;
