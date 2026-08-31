@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useSiteContent } from '../context/SiteContentContext';
-import { NavPage, Project, HeroSlide, ServiceItem, IndustryItem } from '../types';
+import { useSiteContent, INITIAL_CMS_NAV_ITEMS } from '../context/SiteContentContext';
+import { NavPage, Project, HeroSlide, ServiceItem, IndustryItem, CmsNavItem } from '../types';
 import { CloudflareImageUploader } from './CloudflareImageUploader';
 import { TopBuildLogo } from './TopBuildLogo';
 import { 
@@ -46,14 +46,17 @@ import {
   Share2,
   KeyRound,
   ArrowLeft,
-  Send
+  ArrowUp,
+  ArrowDown,
+  Send,
+  Settings
 } from 'lucide-react';
 
 interface AdminDashboardProps {
   onNavigate: (page: NavPage) => void;
 }
 
-type AdminTab = 'home' | 'hero' | 'projects' | 'services' | 'industries' | 'about' | 'branding' | 'email_templates' | 'storage_deploy';
+type AdminTab = 'home' | 'hero' | 'projects' | 'services' | 'industries' | 'about' | 'contact' | 'branding' | 'email_templates' | 'storage_deploy';
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
   const {
@@ -72,6 +75,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     updateHomeCopy,
     updateAboutCopy,
     updateProjectsCopy,
+    updateContactCopy,
+    updateCmsNavItems,
     updateStorageSettings,
     updateEmailTemplates,
     resetToDefaults,
@@ -93,6 +98,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   const [saveStatus, setSaveStatus] = useState<string>('');
   const [importJsonText, setImportJsonText] = useState<string>('');
   const [showImportModal, setShowImportModal] = useState<boolean>(false);
+  const [showCmsNavModal, setShowCmsNavModal] = useState<boolean>(false);
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
   const [currentAdminPassword, setCurrentAdminPassword] = useState<string>('');
   const [newAdminPassword, setNewAdminPassword] = useState<string>('');
@@ -689,127 +695,75 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           
           {/* Left Navigation Tabs (3 cols) */}
           <aside className="lg:col-span-3 bg-white border border-neutral-200 rounded-sm p-3 shadow-xs space-y-1 sticky top-24">
-            <div className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-neutral-400 border-b border-neutral-100 mb-1">
-              CMS Sections
-            </div>
-
-            {/* 1. HOME (홈 & 로고/SNS) */}
-            <button
-              onClick={() => setActiveTab('home')}
-              className={`w-full text-left px-3 py-2.5 rounded-sm text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                activeTab === 'home'
-                  ? 'bg-[#111111] text-white'
-                  : 'text-neutral-700 hover:bg-neutral-100'
-              }`}
-            >
-              <Home className="w-4 h-4 text-[#F26B21]" />
-              <span>Home (홈 & 로고/SNS 관리)</span>
-            </button>
-
-            {/* 2. HERO */}
-            <button
-              onClick={() => setActiveTab('hero')}
-              className={`w-full text-left px-3 py-2.5 rounded-sm text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                activeTab === 'hero'
-                  ? 'bg-[#111111] text-white'
-                  : 'text-neutral-700 hover:bg-neutral-100'
-              }`}
-            >
-              <ImageIcon className="w-4 h-4 text-[#F26B21]" />
-              <span>Hero Slideshow ({content.heroSlides.length})</span>
-            </button>
-
-            {/* 3. ABOUT US */}
-            <button
-              onClick={() => setActiveTab('about')}
-              className={`w-full text-left px-3 py-2.5 rounded-sm text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                activeTab === 'about'
-                  ? 'bg-[#111111] text-white'
-                  : 'text-neutral-700 hover:bg-neutral-100'
-              }`}
-            >
-              <FileText className="w-4 h-4 text-[#F26B21]" />
-              <span>About Us (어바웃 소개 & 대표 메시지)</span>
-            </button>
-
-            {/* 4. PROJECTS */}
-            <button
-              onClick={() => setActiveTab('projects')}
-              className={`w-full text-left px-3 py-2.5 rounded-sm text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                activeTab === 'projects'
-                  ? 'bg-[#111111] text-white'
-                  : 'text-neutral-700 hover:bg-neutral-100'
-              }`}
-            >
-              <Briefcase className="w-4 h-4 text-[#F26B21]" />
-              <span>Projects Portfolio ({content.projects.length})</span>
-            </button>
-
-            {/* 5. SERVICES */}
-            <button
-              onClick={() => setActiveTab('services')}
-              className={`w-full text-left px-3 py-2.5 rounded-sm text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                activeTab === 'services'
-                  ? 'bg-[#111111] text-white'
-                  : 'text-neutral-700 hover:bg-neutral-100'
-              }`}
-            >
-              <HardHat className="w-4 h-4 text-[#F26B21]" />
-              <span>Commercial Services ({content.services.length})</span>
-            </button>
-
-            {/* 6. INDUSTRIES */}
-            <button
-              onClick={() => setActiveTab('industries')}
-              className={`w-full text-left px-3 py-2.5 rounded-sm text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                activeTab === 'industries'
-                  ? 'bg-[#111111] text-white'
-                  : 'text-neutral-700 hover:bg-neutral-100'
-              }`}
-            >
-              <Layers className="w-4 h-4 text-[#F26B21]" />
-              <span>Industries / Sectors ({content.industries.length})</span>
-            </button>
-
-            {/* 7. BRANDING & CONTACTS */}
-            <button
-              onClick={() => setActiveTab('branding')}
-              className={`w-full text-left px-3 py-2.5 rounded-sm text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                activeTab === 'branding'
-                  ? 'bg-[#111111] text-white'
-                  : 'text-neutral-700 hover:bg-neutral-100'
-              }`}
-            >
-              <Building2 className="w-4 h-4 text-[#F26B21]" />
-              <span>Branding & Contacts (브랜딩 & 연락처)</span>
-            </button>
-
-            {/* 8. EMAIL & AUTO-REPLY TEMPLATES */}
-            <button
-              onClick={() => setActiveTab('email_templates')}
-              className={`w-full text-left px-3 py-2.5 rounded-sm text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                activeTab === 'email_templates'
-                  ? 'bg-[#111111] text-white'
-                  : 'text-neutral-700 hover:bg-neutral-100'
-              }`}
-            >
-              <Mail className="w-4 h-4 text-[#F26B21]" />
-              <span>Email & Auto-Replies (이메일 템플릿 설정)</span>
-            </button>
-
-            <div className="pt-2 border-t border-neutral-100 mt-2">
+            <div className="px-3 py-2 flex items-center justify-between border-b border-neutral-100 mb-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                CMS Sections
+              </span>
               <button
-                onClick={() => setActiveTab('storage_deploy')}
-                className={`w-full text-left px-3 py-2.5 rounded-sm text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer ${
-                  activeTab === 'storage_deploy'
-                    ? 'bg-[#F26B21] text-white'
-                    : 'text-neutral-700 hover:bg-neutral-100'
-                }`}
+                type="button"
+                onClick={() => setShowCmsNavModal(true)}
+                className="text-[11px] font-bold text-[#F26B21] hover:text-[#d95a18] flex items-center gap-1 hover:underline cursor-pointer"
+                title="CMS 메뉴 순서 및 문구 설정"
               >
-                <Cloud className="w-4 h-4" />
-                <span>Cloudflare & Deploy Guide</span>
+                <Settings className="w-3 h-3" />
+                <span>메뉴 설정</span>
               </button>
             </div>
+
+            {((content.cmsNavItems && content.cmsNavItems.length > 0)
+              ? content.cmsNavItems
+              : INITIAL_CMS_NAV_ITEMS
+            ).map((item) => {
+              const tabId = item.id as AdminTab;
+              let count: number | undefined = undefined;
+              if (item.id === 'hero') count = content.heroSlides.length;
+              if (item.id === 'projects') count = content.projects.length;
+              if (item.id === 'services') count = content.services.length;
+              if (item.id === 'industries') count = content.industries.length;
+
+              const isStorage = item.id === 'storage_deploy';
+              const isActive = activeTab === tabId;
+
+              const getIcon = () => {
+                switch (item.id) {
+                  case 'home': return <Home className="w-4 h-4 text-[#F26B21]" />;
+                  case 'hero': return <ImageIcon className="w-4 h-4 text-[#F26B21]" />;
+                  case 'about': return <FileText className="w-4 h-4 text-[#F26B21]" />;
+                  case 'projects': return <Briefcase className="w-4 h-4 text-[#F26B21]" />;
+                  case 'services': return <HardHat className="w-4 h-4 text-[#F26B21]" />;
+                  case 'industries': return <Layers className="w-4 h-4 text-[#F26B21]" />;
+                  case 'contact': return <Mail className="w-4 h-4 text-[#F26B21]" />;
+                  case 'branding': return <Building2 className="w-4 h-4 text-[#F26B21]" />;
+                  case 'email_templates': return <Mail className="w-4 h-4 text-[#F26B21]" />;
+                  case 'storage_deploy': return <Cloud className="w-4 h-4 text-[#F26B21]" />;
+                  default: return <Settings className="w-4 h-4 text-[#F26B21]" />;
+                }
+              };
+
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveTab(tabId)}
+                  className={`w-full text-left px-3 py-2.5 rounded-sm text-xs font-bold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    isActive
+                      ? isStorage ? 'bg-[#F26B21] text-white' : 'bg-[#111111] text-white'
+                      : 'text-neutral-700 hover:bg-neutral-100'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 truncate">
+                    {getIcon()}
+                    <span className="truncate">{item.label}</span>
+                  </div>
+                  {count !== undefined && (
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono shrink-0 ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-600'
+                    }`}>
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </aside>
 
           {/* Right Main Editor Panels (9 cols) */}
@@ -2691,6 +2645,116 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                       />
                     </div>
                   </div>
+
+                  {/* Highlights Cards (Card 1 & Card 2) & Direct Reach Contact */}
+                  <div className="pt-4 border-t border-neutral-200 space-y-4">
+                    <span className="text-xs font-bold text-neutral-800 block">
+                      📌 대표자 하단 핵심 특징 2개 카드 & 직통 연락처 (Leader Highlights & Direct Reach)
+                    </span>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* Highlight Card 1 */}
+                      <div className="p-3.5 bg-white border border-neutral-200 rounded-sm space-y-3">
+                        <span className="text-[11px] font-bold text-[#F26B21] uppercase tracking-wider block">
+                          특징 카드 1 (Highlight Card 1)
+                        </span>
+                        <div>
+                          <label className="text-[11px] font-bold text-neutral-700 block mb-1">제목 (Title)</label>
+                          <input
+                            type="text"
+                            value={content.aboutCopy.leaderHighlight1Title ?? 'Hands-On Project Owner'}
+                            onChange={(e) => {
+                              updateAboutCopy({ leaderHighlight1Title: e.target.value });
+                              triggerSaveNotification();
+                            }}
+                            placeholder="e.g. Hands-On Project Owner"
+                            className="w-full text-xs bg-neutral-50 border border-neutral-200 rounded-sm px-3 py-2 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#F26B21]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-neutral-700 block mb-1">설명 문구 (Subtitle / Description)</label>
+                          <input
+                            type="text"
+                            value={content.aboutCopy.leaderHighlight1Subtitle ?? 'Direct point of contact for owners & tenants'}
+                            onChange={(e) => {
+                              updateAboutCopy({ leaderHighlight1Subtitle: e.target.value });
+                              triggerSaveNotification();
+                            }}
+                            placeholder="e.g. Direct point of contact for owners & tenants"
+                            className="w-full text-xs bg-neutral-50 border border-neutral-200 rounded-sm px-3 py-2 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#F26B21]"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Highlight Card 2 */}
+                      <div className="p-3.5 bg-white border border-neutral-200 rounded-sm space-y-3">
+                        <span className="text-[11px] font-bold text-[#F26B21] uppercase tracking-wider block">
+                          특징 카드 2 (Highlight Card 2)
+                        </span>
+                        <div>
+                          <label className="text-[11px] font-bold text-neutral-700 block mb-1">제목 (Title)</label>
+                          <input
+                            type="text"
+                            value={content.aboutCopy.leaderHighlight2Title ?? 'Local Alberta Experience'}
+                            onChange={(e) => {
+                              updateAboutCopy({ leaderHighlight2Title: e.target.value });
+                              triggerSaveNotification();
+                            }}
+                            placeholder="e.g. Local Alberta Experience"
+                            className="w-full text-xs bg-neutral-50 border border-neutral-200 rounded-sm px-3 py-2 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#F26B21]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-neutral-700 block mb-1">설명 문구 (Subtitle / Description)</label>
+                          <input
+                            type="text"
+                            value={content.aboutCopy.leaderHighlight2Subtitle ?? 'Calgary, Greater Area & Edmonton markets'}
+                            onChange={(e) => {
+                              updateAboutCopy({ leaderHighlight2Subtitle: e.target.value });
+                              triggerSaveNotification();
+                            }}
+                            placeholder="e.g. Calgary, Greater Area & Edmonton markets"
+                            className="w-full text-xs bg-neutral-50 border border-neutral-200 rounded-sm px-3 py-2 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#F26B21]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Direct Contact Row */}
+                    <div className="p-3.5 bg-white border border-neutral-200 rounded-sm">
+                      <span className="text-[11px] font-bold text-neutral-700 uppercase tracking-wider block mb-2">
+                        📞 하단 직통 연락처 (Direct Contact Links)
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] font-bold text-neutral-600 block mb-1">직통 전화번호 (Direct Phone)</label>
+                          <input
+                            type="text"
+                            value={content.aboutCopy.leaderDirectPhone ?? content.company.phone}
+                            onChange={(e) => {
+                              updateAboutCopy({ leaderDirectPhone: e.target.value });
+                              triggerSaveNotification();
+                            }}
+                            placeholder="(403) 818-4313"
+                            className="w-full text-xs bg-neutral-50 border border-neutral-200 rounded-sm px-3 py-2 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#F26B21]"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-neutral-600 block mb-1">직통 이메일 (Direct Email)</label>
+                          <input
+                            type="email"
+                            value={content.aboutCopy.leaderDirectEmail ?? content.company.email}
+                            onChange={(e) => {
+                              updateAboutCopy({ leaderDirectEmail: e.target.value });
+                              triggerSaveNotification();
+                            }}
+                            placeholder="info@topbuildgroup.ca"
+                            className="w-full text-xs bg-neutral-50 border border-neutral-200 rounded-sm px-3 py-2 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#F26B21]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Section 2: 02 / Who We Are */}
@@ -3027,7 +3091,575 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
               </div>
             )}
 
-            {/* TAB 7: BRANDING & CONTACTS */}
+            {/* TAB 7: CONTACT / ESTIMATING PAGE COPY */}
+            {activeTab === 'contact' && (
+              <div className="bg-white border border-neutral-200 rounded-sm p-6 sm:p-8 space-y-6 shadow-xs">
+                <div className="border-b border-neutral-200 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Mail className="w-5 h-5 text-[#F26B21]" />
+                      <h2 className="text-xl font-bold text-[#111111]">Contact Page & Estimating Form Copy</h2>
+                    </div>
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      견적 및 프로젝트 문의(Get in Touch) 페이지의 모든 헤드라인, 안내 문구, 폼 라벨, 뱃지 텍스트를 실시간으로 수정합니다.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => onNavigate('contact')}
+                    className="self-start sm:self-auto text-xs font-bold text-[#F26B21] hover:text-[#d95a18] flex items-center gap-1.5 px-3 py-1.5 bg-[#F26B21]/10 rounded-sm hover:bg-[#F26B21]/20 transition-colors cursor-pointer"
+                  >
+                    <span>실제 페이지 확인</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* Section 1: Page Header */}
+                <div className="p-5 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
+                  <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 block">
+                    1. 페이지 상단 헤더 (Header & Introduction)
+                  </span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">상단 뱃지 문구 (Eyebrow Tag)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.pageEyebrow ?? 'Commercial Estimating & Inquiries'}
+                        onChange={(e) => {
+                          updateContactCopy({ pageEyebrow: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">메인 헤드라인 타이틀 (Page Title)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.pageTitle ?? 'Get in Touch with Our Team'}
+                        onChange={(e) => {
+                          updateContactCopy({ pageTitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">헤더 설명문 (Subtitle)</label>
+                      <textarea
+                        rows={2}
+                        value={content.contactCopy?.pageSubtitle ?? 'Reach out to our commercial estimating and construction team serving Calgary, the Greater Calgary Area, and Edmonton. We respond promptly with transparent, actionable insights.'}
+                        onChange={(e) => {
+                          updateContactCopy({ pageSubtitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 2: Left Info Card & Insurance Badge */}
+                <div className="p-5 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
+                  <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 block">
+                    2. 좌측 오피스 안내 카드 & 라이선스/보증 뱃지
+                  </span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">오피스 카드 제목</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.officeCardTitle ?? 'Calgary Office & Estimating'}
+                        onChange={(e) => {
+                          updateContactCopy({ officeCardTitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">오피스 카드 소개 설명문</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.officeCardDescription ?? 'Whether you are planning a tenant improvement, commercial renovation, or submitting an RFP, our team is ready to assist.'}
+                        onChange={(e) => {
+                          updateContactCopy({ officeCardDescription: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">하단 보증 뱃지 제목 (Badge Title)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.badgeTitle ?? 'Fully Licensed, Insured & Bonded'}
+                        onChange={(e) => {
+                          updateContactCopy({ badgeTitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">하단 보증 뱃지 세부 내용 (WCB, 책임보험)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.badgeSubtitle ?? 'WCB Alberta Active Standing • $5,000,000 Commercial General Liability'}
+                        onChange={(e) => {
+                          updateContactCopy({ badgeSubtitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-neutral-500 italic mt-1">
+                    * 전화번호, 공식 이메일, 본사 주소 및 영업시간은 [Branding & Contacts] 탭에서 수정하시면 이 카드에도 자동 동기화됩니다.
+                  </p>
+                </div>
+
+                {/* Section 3: Commercial Inquiry Form Fields & Placeholders */}
+                <div className="p-5 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
+                  <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 block">
+                    3. 견적 문의 폼 헤드라인 및 입력창 문구 (Form Titles & Placeholders)
+                  </span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">폼 메인 제목 (Form Title)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formTitle ?? 'Send a Commercial Inquiry'}
+                        onChange={(e) => {
+                          updateContactCopy({ formTitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">폼 서브 설명 (Form Subtitle)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formSubtitle ?? 'Fill out the project details below and our team will contact you directly.'}
+                        onChange={(e) => {
+                          updateContactCopy({ formSubtitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    {/* Name */}
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">성명 라벨 (Name Label)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formNameLabel ?? 'Full Name'}
+                        onChange={(e) => {
+                          updateContactCopy({ formNameLabel: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">성명 플레이스홀더 (Placeholder)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formNamePlaceholder ?? 'Your Name'}
+                        onChange={(e) => {
+                          updateContactCopy({ formNamePlaceholder: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    {/* Company */}
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">회사명 라벨 (Company Label)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formCompanyLabel ?? 'Company / Organization'}
+                        onChange={(e) => {
+                          updateContactCopy({ formCompanyLabel: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">회사명 플레이스홀더 (Placeholder)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formCompanyPlaceholder ?? 'Company Name (Optional)'}
+                        onChange={(e) => {
+                          updateContactCopy({ formCompanyPlaceholder: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    {/* Email */}
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">이메일 라벨 (Email Label)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formEmailLabel ?? 'Email Address'}
+                        onChange={(e) => {
+                          updateContactCopy({ formEmailLabel: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">이메일 플레이스홀더 (Placeholder)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formEmailPlaceholder ?? 'you@company.com'}
+                        onChange={(e) => {
+                          updateContactCopy({ formEmailPlaceholder: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    {/* Phone */}
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">전화번호 라벨 (Phone Label)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formPhoneLabel ?? 'Phone Number'}
+                        onChange={(e) => {
+                          updateContactCopy({ formPhoneLabel: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">전화번호 플레이스홀더 (Placeholder)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formPhonePlaceholder ?? '(403) 000-0000'}
+                        onChange={(e) => {
+                          updateContactCopy({ formPhonePlaceholder: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    {/* Project Type & Sq Ft */}
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">프로젝트 유형 선택 라벨 (Project Type Label)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formProjectTypeLabel ?? 'Project Type / Sector'}
+                        onChange={(e) => {
+                          updateContactCopy({ formProjectTypeLabel: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">예상 면적 라벨 (Sq Ft Label)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formSqFtLabel ?? 'Estimated Size (Sq. Ft.)'}
+                        onChange={(e) => {
+                          updateContactCopy({ formSqFtLabel: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    {/* Message / Details */}
+                    <div className="sm:col-span-2">
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">프로젝트 세부 문의 라벨 (Message Label)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formMessageLabel ?? 'Project Details / Message'}
+                        onChange={(e) => {
+                          updateContactCopy({ formMessageLabel: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">프로젝트 세부 문의 플레이스홀더 (Message Placeholder)</label>
+                      <textarea
+                        rows={2}
+                        value={content.contactCopy?.formMessagePlaceholder ?? 'Tell us about your project timeline, location in Calgary, and any architectural drawings available...'}
+                        onChange={(e) => {
+                          updateContactCopy({ formMessagePlaceholder: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    {/* Submit Button */}
+                    <div className="sm:col-span-2">
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">제출 버튼 텍스트 (Submit Button Text)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.formSubmitButtonText ?? 'Submit Commercial Inquiry'}
+                        onChange={(e) => {
+                          updateContactCopy({ formSubmitButtonText: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section 4: Project Type / Sector Dropdown Options */}
+                <div className="p-5 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-200 pb-3">
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 block">
+                        4. 프로젝트 유형 드롭다운 선택 항목 (Project Type / Sector Options)
+                      </span>
+                      <p className="text-xs text-neutral-500 mt-0.5">
+                        문의 폼의 [Project Type / Sector] 드롭다운에 표시되는 항목 리스트를 직접 수정, 추가, 삭제하거나 순서를 변경할 수 있습니다.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const defaultTypes = [
+                            'Tenant Improvements',
+                            'Commercial Renovations',
+                            'Office',
+                            'Retail',
+                            'Restaurant & Hospitality',
+                            'Medical, Dental & Wellness',
+                            'Industrial & Warehouse',
+                            'Other Commercial Project'
+                          ];
+                          updateContactCopy({ projectTypes: defaultTypes });
+                          triggerSaveNotification('프로젝트 유형 목록이 기본값으로 복원되었습니다.');
+                        }}
+                        className="text-xs font-bold text-neutral-600 hover:text-neutral-900 flex items-center gap-1 px-2.5 py-1.5 bg-white border border-neutral-300 rounded-sm hover:bg-neutral-100 transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>기본값 복원</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const current = (content.contactCopy?.projectTypes && content.contactCopy.projectTypes.length > 0)
+                            ? content.contactCopy.projectTypes
+                            : [
+                                'Tenant Improvements',
+                                'Commercial Renovations',
+                                'Office',
+                                'Retail',
+                                'Restaurant & Hospitality',
+                                'Medical, Dental & Wellness',
+                                'Industrial & Warehouse',
+                                'Other Commercial Project'
+                              ];
+                          const newTypes = [...current, 'New Project Sector'];
+                          updateContactCopy({ projectTypes: newTypes });
+                          triggerSaveNotification('새 프로젝트 유형 항목이 추가되었습니다.');
+                        }}
+                        className="text-xs font-bold text-white bg-[#F26B21] hover:bg-[#d95a18] flex items-center gap-1 px-3 py-1.5 rounded-sm transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>항목 추가</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    {((content.contactCopy?.projectTypes && content.contactCopy.projectTypes.length > 0)
+                      ? content.contactCopy.projectTypes
+                      : [
+                          'Tenant Improvements',
+                          'Commercial Renovations',
+                          'Office',
+                          'Retail',
+                          'Restaurant & Hospitality',
+                          'Medical, Dental & Wellness',
+                          'Industrial & Warehouse',
+                          'Other Commercial Project'
+                        ]
+                    ).map((typeItem, index, arr) => (
+                      <div key={index} className="flex items-center gap-2 p-2.5 bg-white border border-neutral-200 rounded-sm hover:border-neutral-300 transition-colors">
+                        <span className="w-6 text-center text-xs font-mono font-bold text-neutral-400">
+                          {index + 1}
+                        </span>
+                        <input
+                          type="text"
+                          value={typeItem}
+                          onChange={(e) => {
+                            const newTypes = [...arr];
+                            newTypes[index] = e.target.value;
+                            updateContactCopy({ projectTypes: newTypes });
+                            triggerSaveNotification();
+                          }}
+                          placeholder="e.g. Restaurant & Hospitality"
+                          className="flex-1 text-xs bg-neutral-50 border border-neutral-200 rounded-sm px-3 py-2 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#F26B21] transition-colors"
+                        />
+                        
+                        {/* Move Up Button */}
+                        <button
+                          type="button"
+                          disabled={index === 0}
+                          onClick={() => {
+                            if (index === 0) return;
+                            const newTypes = [...arr];
+                            const temp = newTypes[index - 1];
+                            newTypes[index - 1] = newTypes[index];
+                            newTypes[index] = temp;
+                            updateContactCopy({ projectTypes: newTypes });
+                            triggerSaveNotification('순서가 변경되었습니다.');
+                          }}
+                          className="p-2 text-neutral-400 hover:text-neutral-800 disabled:opacity-20 disabled:hover:text-neutral-400 cursor-pointer rounded-xs hover:bg-neutral-100 transition-colors"
+                          title="위로 이동"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+
+                        {/* Move Down Button */}
+                        <button
+                          type="button"
+                          disabled={index === arr.length - 1}
+                          onClick={() => {
+                            if (index === arr.length - 1) return;
+                            const newTypes = [...arr];
+                            const temp = newTypes[index + 1];
+                            newTypes[index + 1] = newTypes[index];
+                            newTypes[index] = temp;
+                            updateContactCopy({ projectTypes: newTypes });
+                            triggerSaveNotification('순서가 변경되었습니다.');
+                          }}
+                          className="p-2 text-neutral-400 hover:text-neutral-800 disabled:opacity-20 disabled:hover:text-neutral-400 cursor-pointer rounded-xs hover:bg-neutral-100 transition-colors"
+                          title="아래로 이동"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+
+                        {/* Delete Button */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (arr.length <= 1) {
+                              alert('최소 1개 이상의 프로젝트 유형이 필요합니다.');
+                              return;
+                            }
+                            const newTypes = arr.filter((_, i) => i !== index);
+                            updateContactCopy({ projectTypes: newTypes });
+                            triggerSaveNotification('항목이 삭제되었습니다.');
+                          }}
+                          className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-xs transition-colors cursor-pointer"
+                          title="항목 삭제"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Live Dropdown Preview */}
+                  <div className="pt-3 border-t border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-neutral-500">
+                      👁️ 실제 문의 페이지 드롭다운 미리보기:
+                    </span>
+                    <select
+                      disabled
+                      className="text-xs bg-white border border-neutral-300 rounded-sm px-3 py-1.5 text-neutral-800 max-w-sm opacity-90 cursor-default"
+                    >
+                      {((content.contactCopy?.projectTypes && content.contactCopy.projectTypes.length > 0)
+                        ? content.contactCopy.projectTypes
+                        : [
+                            'Tenant Improvements',
+                            'Commercial Renovations',
+                            'Office',
+                            'Retail',
+                            'Restaurant & Hospitality',
+                            'Medical, Dental & Wellness',
+                            'Industrial & Warehouse',
+                            'Other Commercial Project'
+                          ]
+                      ).map((typeItem, i) => (
+                        <option key={i} value={typeItem}>{typeItem}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Section 5: Success Message Screen */}
+                <div className="p-5 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
+                  <span className="text-xs font-bold uppercase tracking-wider text-neutral-800 block">
+                    5. 문의 제출 완료(Success) 화면 문구
+                  </span>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">제출 완료 제목 (Success Title)</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.successTitle ?? 'Inquiry Received'}
+                        onChange={(e) => {
+                          updateContactCopy({ successTitle: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">다시 문의하기 버튼 텍스트</label>
+                      <input
+                        type="text"
+                        value={content.contactCopy?.successResetButtonText ?? 'Send another inquiry'}
+                        onChange={(e) => {
+                          updateContactCopy({ successResetButtonText: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="text-xs font-bold text-neutral-800 block mb-1">제출 완료 감사 안내문 (Success Message)</label>
+                      <textarea
+                        rows={2}
+                        value={content.contactCopy?.successMessage ?? 'Thank you for reaching out to TOPBUILD. Our commercial estimating team will review your project details and get back to you within 1 business day.'}
+                        onChange={(e) => {
+                          updateContactCopy({ successMessage: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 8: BRANDING & CONTACTS */}
             {activeTab === 'branding' && (
               <div className="bg-white border border-neutral-200 rounded-sm p-6 sm:p-8 space-y-6 shadow-xs">
                 <div className="border-b border-neutral-200 pb-4">
@@ -4188,6 +4820,142 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                 className="bg-[#111111] hover:bg-[#F26B21] text-white px-6 py-2.5 rounded-sm text-xs font-bold transition-colors cursor-pointer"
               >
                 Apply Imported JSON
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CMS Sections Menu Customizer Modal */}
+      {showCmsNavModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-sm w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-neutral-200 p-5 bg-neutral-50 shrink-0">
+              <div className="flex items-center gap-2">
+                <Settings className="w-5 h-5 text-[#F26B21]" />
+                <div>
+                  <h3 className="text-base font-bold text-[#111111]">
+                    CMS 메뉴 순서 & 탭 문구 설정 (Customize Sidebar Sections)
+                  </h3>
+                  <p className="text-xs text-neutral-500 mt-0.5">
+                    관리자 사이드바의 각 탭 이름(문구)을 직접 변경하고, 위/아래 버튼을 눌러 원하는 순서로 재배치할 수 있습니다.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCmsNavModal(false)}
+                className="p-1.5 text-neutral-400 hover:text-[#111111] rounded-xs hover:bg-neutral-200 transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Content List */}
+            <div className="p-5 overflow-y-auto space-y-2 flex-1">
+              <div className="flex items-center justify-between pb-2 border-b border-neutral-200 mb-3">
+                <span className="text-xs font-bold text-neutral-700">
+                  사이드바 탭 리스트 ({((content.cmsNavItems && content.cmsNavItems.length > 0) ? content.cmsNavItems : INITIAL_CMS_NAV_ITEMS).length}개)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateCmsNavItems(INITIAL_CMS_NAV_ITEMS);
+                    triggerSaveNotification('기본 메뉴 순서와 문구로 복원되었습니다.');
+                  }}
+                  className="text-xs font-bold text-neutral-600 hover:text-neutral-900 flex items-center gap-1.5 px-3 py-1.5 bg-white border border-neutral-300 rounded-sm hover:bg-neutral-100 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>기본값 복원</span>
+                </button>
+              </div>
+
+              {((content.cmsNavItems && content.cmsNavItems.length > 0)
+                ? content.cmsNavItems
+                : INITIAL_CMS_NAV_ITEMS
+              ).map((navItem, idx, listArr) => (
+                <div
+                  key={navItem.id}
+                  className="flex items-center gap-2.5 p-2.5 bg-neutral-50 border border-neutral-200 rounded-sm hover:border-neutral-300 transition-colors"
+                >
+                  {/* Sequence Number */}
+                  <span className="w-6 text-center text-xs font-mono font-bold text-neutral-400">
+                    {idx + 1}
+                  </span>
+
+                  {/* Icon Indicator */}
+                  <span className="text-xs font-mono px-2 py-1 bg-white border border-neutral-200 rounded-xs text-neutral-500 font-bold shrink-0">
+                    {navItem.id}
+                  </span>
+
+                  {/* Custom Label Input */}
+                  <input
+                    type="text"
+                    value={navItem.label}
+                    onChange={(e) => {
+                      const updated = listArr.map((item, i) =>
+                        i === idx ? { ...item, label: e.target.value } : item
+                      );
+                      updateCmsNavItems(updated);
+                      triggerSaveNotification();
+                    }}
+                    placeholder="탭 이름을 입력하세요"
+                    className="flex-1 text-xs bg-white border border-neutral-200 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21] transition-colors"
+                  />
+
+                  {/* Move Up */}
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => {
+                      if (idx === 0) return;
+                      const updated = [...listArr];
+                      const temp = updated[idx - 1];
+                      updated[idx - 1] = updated[idx];
+                      updated[idx] = temp;
+                      updateCmsNavItems(updated);
+                      triggerSaveNotification('메뉴 순서가 위로 이동되었습니다.');
+                    }}
+                    className="p-2 text-neutral-400 hover:text-neutral-800 disabled:opacity-20 disabled:hover:text-neutral-400 cursor-pointer rounded-xs hover:bg-white transition-colors"
+                    title="위로 이동"
+                  >
+                    <ArrowUp className="w-4 h-4" />
+                  </button>
+
+                  {/* Move Down */}
+                  <button
+                    type="button"
+                    disabled={idx === listArr.length - 1}
+                    onClick={() => {
+                      if (idx === listArr.length - 1) return;
+                      const updated = [...listArr];
+                      const temp = updated[idx + 1];
+                      updated[idx + 1] = updated[idx];
+                      updated[idx] = temp;
+                      updateCmsNavItems(updated);
+                      triggerSaveNotification('메뉴 순서가 아래로 이동되었습니다.');
+                    }}
+                    className="p-2 text-neutral-400 hover:text-neutral-800 disabled:opacity-20 disabled:hover:text-neutral-400 cursor-pointer rounded-xs hover:bg-white transition-colors"
+                    title="아래로 이동"
+                  >
+                    <ArrowDown className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 bg-neutral-100 border-t border-neutral-200 flex items-center justify-between shrink-0">
+              <span className="text-xs text-neutral-500">
+                💡 실시간으로 사이드바 탭 순서와 문구가 즉시 반영되며 자동 저장됩니다.
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowCmsNavModal(false)}
+                className="bg-[#111111] hover:bg-[#F26B21] text-white px-6 py-2 rounded-sm text-xs font-bold transition-colors cursor-pointer"
+              >
+                완료 (Done)
               </button>
             </div>
           </div>

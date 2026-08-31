@@ -107,30 +107,30 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate: _onNavigate })
                 <div className="flex items-start gap-3 p-3.5 bg-neutral-50 rounded-sm border border-neutral-200">
                   <UserCheck className="w-5 h-5 text-[#F26B21] shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-xs font-bold text-[#111111]">Hands-On Project Owner</h4>
-                    <p className="text-[11px] text-neutral-500 mt-0.5">Direct point of contact for owners & tenants</p>
+                    <h4 className="text-xs font-bold text-[#111111]">{about.leaderHighlight1Title || 'Hands-On Project Owner'}</h4>
+                    <p className="text-[11px] text-neutral-500 mt-0.5">{about.leaderHighlight1Subtitle || 'Direct point of contact for owners & tenants'}</p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3 p-3.5 bg-neutral-50 rounded-sm border border-neutral-200">
                   <Briefcase className="w-5 h-5 text-[#F26B21] shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-xs font-bold text-[#111111]">Local Alberta Experience</h4>
-                    <p className="text-[11px] text-neutral-500 mt-0.5">Calgary, Greater Area & Edmonton markets</p>
+                    <h4 className="text-xs font-bold text-[#111111]">{about.leaderHighlight2Title || 'Local Alberta Experience'}</h4>
+                    <p className="text-[11px] text-neutral-500 mt-0.5">{about.leaderHighlight2Subtitle || 'Calgary, Greater Area & Edmonton markets'}</p>
                   </div>
                 </div>
               </div>
 
               {/* Direct Reach */}
               <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-neutral-700">
-                <a href={`tel:${company.phone}`} className="inline-flex items-center gap-2 hover:text-[#F26B21] transition-colors">
+                <a href={`tel:${about.leaderDirectPhone || company.phone}`} className="inline-flex items-center gap-2 hover:text-[#F26B21] transition-colors">
                   <Phone className="w-4 h-4 text-[#F26B21]" />
-                  <span>Direct: {company.phone}</span>
+                  <span>Direct: {about.leaderDirectPhone || company.phone}</span>
                 </a>
                 <span className="text-neutral-300">•</span>
-                <a href={`mailto:${company.email}`} className="inline-flex items-center gap-2 hover:text-[#F26B21] transition-colors">
+                <a href={`mailto:${about.leaderDirectEmail || company.email}`} className="inline-flex items-center gap-2 hover:text-[#F26B21] transition-colors">
                   <Mail className="w-4 h-4 text-[#F26B21]" />
-                  <span>{company.email}</span>
+                  <span>{about.leaderDirectEmail || company.email}</span>
                 </a>
               </div>
             </div>

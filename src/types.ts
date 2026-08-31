@@ -105,6 +105,12 @@ export interface AboutCopy {
   leaderBio1: string;
   leaderBio2: string;
   leaderImage: string;
+  leaderHighlight1Title?: string;
+  leaderHighlight1Subtitle?: string;
+  leaderHighlight2Title?: string;
+  leaderHighlight2Subtitle?: string;
+  leaderDirectPhone?: string;
+  leaderDirectEmail?: string;
   whoWeAreEyebrow?: string;
   whoWeAreTitle: string;
   whoWeAreText1: string;
@@ -184,9 +190,16 @@ export interface ContactCopy {
   formMessageLabel?: string;
   formMessagePlaceholder?: string;
   formSubmitButtonText: string;
+  projectTypes?: string[];
   successTitle?: string;
   successMessage?: string;
   successResetButtonText?: string;
+}
+
+export interface CmsNavItem {
+  id: string; // 'home' | 'hero' | 'about' | 'projects' | 'services' | 'industries' | 'contact' | 'branding' | 'email_templates' | 'storage_deploy'
+  label: string;
+  showCount?: boolean;
 }
 
 export interface SiteContentData {
@@ -200,6 +213,7 @@ export interface SiteContentData {
   aboutCopy: AboutCopy;
   projectsCopy?: ProjectsCopy;
   contactCopy?: ContactCopy;
+  cmsNavItems?: CmsNavItem[];
   storageSettings: StorageSettings;
   emailTemplates: EmailTemplateSettings;
   lastUpdated: string;

@@ -18,13 +18,54 @@ interface ContactPageProps {
 export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' }) => {
   const { content } = useSiteContent();
   const company = content.company;
+  const contactCopy = content.contactCopy || {
+    pageEyebrow: 'Commercial Estimating & Inquiries',
+    pageTitle: 'Get in Touch with Our Team',
+    pageSubtitle: 'Reach out to our commercial estimating and construction team serving Calgary, the Greater Calgary Area, and Edmonton. We respond promptly with transparent, actionable insights.',
+    officeCardTitle: 'Calgary Office & Estimating',
+    officeCardDescription: 'Whether you are planning a tenant improvement, commercial renovation, or submitting an RFP, our team is ready to assist.',
+    badgeTitle: 'Fully Licensed, Insured & Bonded',
+    badgeSubtitle: 'WCB Alberta Active Standing • $5,000,000 Commercial General Liability',
+    formTitle: 'Send a Commercial Inquiry',
+    formSubtitle: 'Fill out the project details below and our team will contact you directly.',
+    formNameLabel: 'Full Name',
+    formNamePlaceholder: 'Your Name',
+    formCompanyLabel: 'Company / Organization',
+    formCompanyPlaceholder: 'Company Name (Optional)',
+    formEmailLabel: 'Email Address',
+    formEmailPlaceholder: 'you@company.com',
+    formPhoneLabel: 'Phone Number',
+    formPhonePlaceholder: '(403) 000-0000',
+    formProjectTypeLabel: 'Project Type / Sector',
+    formSqFtLabel: 'Estimated Size (Sq. Ft.)',
+    formSqFtPlaceholder: 'e.g. 5,000 sq ft',
+    formMessageLabel: 'Project Details / Message',
+    formMessagePlaceholder: 'Tell us about your project timeline, location in Calgary, and any architectural drawings available...',
+    formSubmitButtonText: 'Submit Commercial Inquiry',
+    successTitle: 'Inquiry Received',
+    successMessage: 'Thank you for reaching out to TOPBUILD. Our commercial estimating team will review your project details and get back to you within 1 business day.',
+    successResetButtonText: 'Send another inquiry'
+  };
+
+  const projectTypes = (contactCopy.projectTypes && contactCopy.projectTypes.length > 0)
+    ? contactCopy.projectTypes
+    : [
+        'Tenant Improvements',
+        'Commercial Renovations',
+        'Office',
+        'Retail',
+        'Restaurant & Hospitality',
+        'Medical, Dental & Wellness',
+        'Industrial & Warehouse',
+        'Other Commercial Project'
+      ];
 
   const [formData, setFormData] = useState({
     name: '',
     company: '',
     email: '',
     phone: '',
-    projectType: initialSubject || 'Tenant Improvements',
+    projectType: initialSubject || projectTypes[0] || 'Tenant Improvements',
     sqFt: '',
     message: initialSubject ? `Inquiry regarding ${initialSubject}: ` : '',
   });
@@ -72,14 +113,14 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-neutral-100 rounded-sm">
               <span className="w-2 h-2 rounded-full bg-[#F26B21]" />
               <span className="text-xs font-bold text-neutral-800 uppercase tracking-wider">
-                Commercial Estimating & Inquiries
+                {contactCopy.pageEyebrow || 'Commercial Estimating & Inquiries'}
               </span>
             </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#111111] tracking-tight leading-tight">
-              Get in Touch with Our Team
+              {contactCopy.pageTitle || 'Get in Touch with Our Team'}
             </h1>
             <p className="text-base sm:text-lg text-neutral-600 leading-relaxed">
-              Reach out to our commercial estimating and construction team serving Calgary, the Greater Calgary Area, and Edmonton. We respond promptly with transparent, actionable insights.
+              {contactCopy.pageSubtitle || 'Reach out to our commercial estimating and construction team serving Calgary, the Greater Calgary Area, and Edmonton. We respond promptly with transparent, actionable insights.'}
             </p>
           </div>
         </div>
@@ -95,10 +136,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
               <div className="bg-white border border-neutral-200 rounded-sm p-6 sm:p-8 space-y-7 shadow-xs">
                 <div className="border-b border-neutral-100 pb-5">
                   <h2 className="text-xl sm:text-2xl font-bold text-[#111111]">
-                    Calgary Office & Estimating
+                    {contactCopy.officeCardTitle || 'Calgary Office & Estimating'}
                   </h2>
                   <p className="text-sm text-neutral-600 mt-2 leading-relaxed">
-                    Whether you are planning a tenant improvement, commercial renovation, or submitting an RFP, our team is ready to assist.
+                    {contactCopy.officeCardDescription || 'Whether you are planning a tenant improvement, commercial renovation, or submitting an RFP, our team is ready to assist.'}
                   </p>
                 </div>
 
@@ -170,10 +211,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
                 </div>
                 <div>
                   <h4 className="text-sm font-bold text-[#111111]">
-                    Fully Licensed, Insured & Bonded
+                    {contactCopy.badgeTitle || 'Fully Licensed, Insured & Bonded'}
                   </h4>
                   <p className="text-xs text-neutral-600 mt-1">
-                    WCB Alberta Active Standing • $5,000,000 Commercial General Liability
+                    {contactCopy.badgeSubtitle || 'WCB Alberta Active Standing • $5,000,000 Commercial General Liability'}
                   </p>
                 </div>
               </div>
@@ -188,9 +229,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
                       <CheckCircle2 className="w-8 h-8" />
                     </div>
                     <div className="space-y-2">
-                      <h3 className="text-2xl font-bold text-[#111111]">Inquiry Received</h3>
+                      <h3 className="text-2xl font-bold text-[#111111]">{contactCopy.successTitle || 'Inquiry Received'}</h3>
                       <p className="text-base text-neutral-600 max-w-md mx-auto leading-relaxed">
-                        Thank you for reaching out to {company.name}. Our commercial estimating team will review your project details and get back to you within 1 business day.
+                        {contactCopy.successMessage || `Thank you for reaching out to ${company.name}. Our commercial estimating team will review your project details and get back to you within 1 business day.`}
                       </p>
                     </div>
                     <button
@@ -208,7 +249,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
                       }}
                       className="inline-flex items-center gap-2 text-sm font-bold text-[#F26B21] hover:underline cursor-pointer pt-3"
                     >
-                      <span>Send another inquiry</span>
+                      <span>{contactCopy.successResetButtonText || 'Send another inquiry'}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -216,10 +257,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
                   <form onSubmit={handleSubmit} className="space-y-5">
                     <div className="border-b border-neutral-100 pb-4">
                       <h2 className="text-xl sm:text-2xl font-bold text-[#111111]">
-                        Send a Commercial Inquiry
+                        {contactCopy.formTitle || 'Send a Commercial Inquiry'}
                       </h2>
                       <p className="text-sm text-neutral-600 mt-1">
-                        Fill out the project details below and our team will contact you directly.
+                        {contactCopy.formSubtitle || 'Fill out the project details below and our team will contact you directly.'}
                       </p>
                     </div>
 
@@ -234,27 +275,27 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                       <div className="space-y-1.5">
                         <label className="text-sm font-bold text-neutral-900 block">
-                          Full Name <span className="text-[#F26B21]">*</span>
+                          {contactCopy.formNameLabel || 'Full Name'} <span className="text-[#F26B21]">*</span>
                         </label>
                         <input
                           type="text"
                           required
                           value={formData.name}
                           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                          placeholder="Your Name"
+                          placeholder={contactCopy.formNamePlaceholder || 'Your Name'}
                           className="w-full text-base bg-neutral-50 border border-neutral-300 rounded-sm px-4 py-3 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#111111] transition-colors"
                         />
                       </div>
 
                       <div className="space-y-1.5">
                         <label className="text-sm font-bold text-neutral-900 block">
-                          Company / Organization
+                          {contactCopy.formCompanyLabel || 'Company / Organization'}
                         </label>
                         <input
                           type="text"
                           value={formData.company}
                           onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                          placeholder="Company Name (Optional)"
+                          placeholder={contactCopy.formCompanyPlaceholder || 'Company Name (Optional)'}
                           className="w-full text-base bg-neutral-50 border border-neutral-300 rounded-sm px-4 py-3 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#111111] transition-colors"
                         />
                       </div>
@@ -264,28 +305,28 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                       <div className="space-y-1.5">
                         <label className="text-sm font-bold text-neutral-900 block">
-                          Email Address <span className="text-[#F26B21]">*</span>
+                          {contactCopy.formEmailLabel || 'Email Address'} <span className="text-[#F26B21]">*</span>
                         </label>
                         <input
                           type="email"
                           required
                           value={formData.email}
                           onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                          placeholder="you@company.com"
+                          placeholder={contactCopy.formEmailPlaceholder || 'you@company.com'}
                           className="w-full text-base bg-neutral-50 border border-neutral-300 rounded-sm px-4 py-3 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#111111] transition-colors"
                         />
                       </div>
 
                       <div className="space-y-1.5">
                         <label className="text-sm font-bold text-neutral-900 block">
-                          Phone Number <span className="text-[#F26B21]">*</span>
+                          {contactCopy.formPhoneLabel || 'Phone Number'} <span className="text-[#F26B21]">*</span>
                         </label>
                         <input
                           type="tel"
                           required
                           value={formData.phone}
                           onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                          placeholder="(403) 000-0000"
+                          placeholder={contactCopy.formPhonePlaceholder || '(403) 000-0000'}
                           className="w-full text-base bg-neutral-50 border border-neutral-300 rounded-sm px-4 py-3 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#111111] transition-colors"
                         />
                       </div>
@@ -295,33 +336,30 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                       <div className="space-y-1.5">
                         <label className="text-sm font-bold text-neutral-900 block">
-                          Project Type / Sector
+                          {contactCopy.formProjectTypeLabel || 'Project Type / Sector'}
                         </label>
                         <select
                           value={formData.projectType}
                           onChange={(e) => setFormData({ ...formData, projectType: e.target.value })}
                           className="w-full text-base bg-neutral-50 border border-neutral-300 rounded-sm px-4 py-3 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#111111] transition-colors cursor-pointer font-medium"
                         >
-                          <option value="Tenant Improvements">Tenant Improvements</option>
-                          <option value="Commercial Renovations">Commercial Renovations</option>
-                          <option value="Office">Office</option>
-                          <option value="Retail">Retail</option>
-                          <option value="Restaurant & Hospitality">Restaurant & Hospitality</option>
-                          <option value="Medical, Dental & Wellness">Medical, Dental & Wellness</option>
-                          <option value="Industrial & Warehouse">Industrial & Warehouse</option>
-                          <option value="Other Commercial Project">Other Commercial Project</option>
+                          {projectTypes.map((type) => (
+                            <option key={type} value={type}>
+                              {type}
+                            </option>
+                          ))}
                         </select>
                       </div>
 
                       <div className="space-y-1.5">
                         <label className="text-sm font-bold text-neutral-900 block">
-                          Estimated Size (Sq. Ft.)
+                          {contactCopy.formSqFtLabel || 'Estimated Size (Sq. Ft.)'}
                         </label>
                         <input
                           type="text"
                           value={formData.sqFt}
                           onChange={(e) => setFormData({ ...formData, sqFt: e.target.value })}
-                          placeholder="e.g. 5,000 sq ft"
+                          placeholder={contactCopy.formSqFtPlaceholder || 'e.g. 5,000 sq ft'}
                           className="w-full text-base bg-neutral-50 border border-neutral-300 rounded-sm px-4 py-3 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#111111] transition-colors"
                         />
                       </div>
@@ -330,14 +368,14 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
                     {/* Row 4: Message */}
                     <div className="space-y-1.5">
                       <label className="text-sm font-bold text-neutral-900 block">
-                        Project Details / Message <span className="text-[#F26B21]">*</span>
+                        {contactCopy.formMessageLabel || 'Project Details / Message'} <span className="text-[#F26B21]">*</span>
                       </label>
                       <textarea
                         required
                         rows={4}
                         value={formData.message}
                         onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                        placeholder="Tell us about your project timeline, location in Calgary, and any architectural drawings available..."
+                        placeholder={contactCopy.formMessagePlaceholder || 'Tell us about your project timeline, location in Calgary, and any architectural drawings available...'}
                         className="w-full text-base bg-neutral-50 border border-neutral-300 rounded-sm px-4 py-3 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#111111] transition-colors resize-none leading-relaxed"
                       />
                     </div>
@@ -352,7 +390,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
                         <span>Submitting Inquiry...</span>
                       ) : (
                         <>
-                          <span>Submit Commercial Inquiry</span>
+                          <span>{contactCopy.formSubmitButtonText || 'Submit Commercial Inquiry'}</span>
                           <Send className="w-4 h-4" />
                         </>
                       )}

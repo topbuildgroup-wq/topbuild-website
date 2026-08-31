@@ -9,6 +9,8 @@ import {
   HomeCopy, 
   AboutCopy, 
   ProjectsCopy,
+  ContactCopy,
+  CmsNavItem,
   StorageSettings,
   EmailTemplateSettings 
 } from '../types';
@@ -103,6 +105,12 @@ export const INITIAL_ABOUT_COPY: AboutCopy = {
   leaderBio1: 'Welcome to TOPBUILD Construction. As the owner and principal, my philosophy is built on a straightforward principle: commercial clients deserve direct access to the decision-makers who actually manage their project and stand behind the work.',
   leaderBio2: 'Rather than delegating your commercial investment through layers of middlemen and bureaucracy, our leadership remains intimately involved on job sites daily across Calgary and surrounding regions. From initial budget planning and trade vetting to final municipal inspection and handover, we take personal accountability for schedule certainty, structural integrity, and architectural finish quality.',
   leaderImage: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1200&q=85',
+  leaderHighlight1Title: 'Hands-On Project Owner',
+  leaderHighlight1Subtitle: 'Direct point of contact for owners & tenants',
+  leaderHighlight2Title: 'Local Alberta Experience',
+  leaderHighlight2Subtitle: 'Calgary, Greater Area & Edmonton markets',
+  leaderDirectPhone: '(403) 818-4313',
+  leaderDirectEmail: 'info@topbuildgroup.ca',
   whoWeAreEyebrow: '02 / WHO WE ARE',
   whoWeAreTitle: "Calgary's Agile & Detail-Focused General Contractor",
   whoWeAreText1: 'Founded with a commitment to elevate commercial contracting standards in Southern and Central Alberta, TOPBUILD provides full-scope general contracting, interior fit-outs, and construction management.',
@@ -154,6 +162,45 @@ export const INITIAL_PROJECTS_COPY: ProjectsCopy = {
   categories: ['Tenant Improvements', 'Office', 'Restaurant', 'Retail', 'Commercial Renovation', 'Industrial']
 };
 
+export const INITIAL_CONTACT_COPY: ContactCopy = {
+  pageEyebrow: 'Commercial Estimating & Inquiries',
+  pageTitle: 'Get in Touch with Our Team',
+  pageSubtitle: 'Reach out to our commercial estimating and construction team serving Calgary, the Greater Calgary Area, and Edmonton. We respond promptly with transparent, actionable insights.',
+  officeCardTitle: 'Calgary Office & Estimating',
+  officeCardDescription: 'Whether you are planning a tenant improvement, commercial renovation, or submitting an RFP, our team is ready to assist.',
+  badgeTitle: 'Fully Licensed, Insured & Bonded',
+  badgeSubtitle: 'WCB Alberta Active Standing • $5,000,000 Commercial General Liability',
+  formTitle: 'Send a Commercial Inquiry',
+  formSubtitle: 'Fill out the project details below and our team will contact you directly.',
+  formNameLabel: 'Full Name',
+  formNamePlaceholder: 'Your Name',
+  formCompanyLabel: 'Company / Organization',
+  formCompanyPlaceholder: 'Company Name (Optional)',
+  formEmailLabel: 'Email Address',
+  formEmailPlaceholder: 'you@company.com',
+  formPhoneLabel: 'Phone Number',
+  formPhonePlaceholder: '(403) 000-0000',
+  formProjectTypeLabel: 'Project Type / Sector',
+  formSqFtLabel: 'Estimated Size (Sq. Ft.)',
+  formSqFtPlaceholder: 'e.g. 5,000 sq ft',
+  formMessageLabel: 'Project Details / Message',
+  formMessagePlaceholder: 'Tell us about your project timeline, location in Calgary, and any architectural drawings available...',
+  formSubmitButtonText: 'Submit Commercial Inquiry',
+  projectTypes: [
+    'Tenant Improvements',
+    'Commercial Renovations',
+    'Office',
+    'Retail',
+    'Restaurant & Hospitality',
+    'Medical, Dental & Wellness',
+    'Industrial & Warehouse',
+    'Other Commercial Project'
+  ],
+  successTitle: 'Inquiry Received',
+  successMessage: 'Thank you for reaching out to TOPBUILD. Our commercial estimating team will review your project details and get back to you within 1 business day.',
+  successResetButtonText: 'Send another inquiry'
+};
+
 export const INITIAL_STORAGE_SETTINGS: StorageSettings = {
   cloudflareR2Domain: 'https://cdn.topbuildgroup.ca',
   cloudflareBucketName: 'topbuild-media-assets',
@@ -175,6 +222,19 @@ export const INITIAL_EMAIL_TEMPLATES: EmailTemplateSettings = {
   adminRecipientEmail: 'info@topbuildgroup.ca'
 };
 
+export const INITIAL_CMS_NAV_ITEMS: CmsNavItem[] = [
+  { id: 'home', label: 'Home (홈 & 로고/SNS 관리)' },
+  { id: 'hero', label: 'Hero Slideshow', showCount: true },
+  { id: 'about', label: 'About Us (어바웃 소개 & 대표 메시지)' },
+  { id: 'projects', label: 'Projects Portfolio', showCount: true },
+  { id: 'services', label: 'Commercial Services', showCount: true },
+  { id: 'industries', label: 'Industries / Sectors', showCount: true },
+  { id: 'contact', label: 'Contact Page (견적 & 문의 문구)' },
+  { id: 'branding', label: 'Branding & Contacts (브랜딩 & 연락처)' },
+  { id: 'email_templates', label: 'Email & Auto-Replies (이메일 템플릿 설정)' },
+  { id: 'storage_deploy', label: 'Cloudflare & Deploy Guide' },
+];
+
 export const INITIAL_SITE_CONTENT: SiteContentData = {
   company: {
     ...COMPANY_DETAILS,
@@ -191,6 +251,8 @@ export const INITIAL_SITE_CONTENT: SiteContentData = {
   homeCopy: INITIAL_HOME_COPY,
   aboutCopy: INITIAL_ABOUT_COPY,
   projectsCopy: INITIAL_PROJECTS_COPY,
+  contactCopy: INITIAL_CONTACT_COPY,
+  cmsNavItems: INITIAL_CMS_NAV_ITEMS,
   storageSettings: INITIAL_STORAGE_SETTINGS,
   emailTemplates: INITIAL_EMAIL_TEMPLATES,
   lastUpdated: new Date().toISOString()
@@ -215,6 +277,8 @@ interface SiteContentContextType {
   updateHomeCopy: (copy: Partial<HomeCopy>) => void;
   updateAboutCopy: (copy: Partial<AboutCopy>) => void;
   updateProjectsCopy: (copy: Partial<ProjectsCopy>) => void;
+  updateContactCopy: (copy: Partial<ContactCopy>) => void;
+  updateCmsNavItems: (items: CmsNavItem[]) => void;
   updateStorageSettings: (settings: Partial<StorageSettings>) => void;
   updateEmailTemplates: (templates: Partial<EmailTemplateSettings>) => void;
   resetToDefaults: () => void;
@@ -257,6 +321,8 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
           homeCopy: { ...INITIAL_SITE_CONTENT.homeCopy, ...parsed.homeCopy },
           aboutCopy: { ...INITIAL_SITE_CONTENT.aboutCopy, ...parsed.aboutCopy },
           projectsCopy: { ...INITIAL_PROJECTS_COPY, ...(parsed.projectsCopy || {}) },
+          contactCopy: { ...INITIAL_CONTACT_COPY, ...(parsed.contactCopy || {}) },
+          cmsNavItems: (parsed.cmsNavItems && parsed.cmsNavItems.length > 0) ? parsed.cmsNavItems : INITIAL_CMS_NAV_ITEMS,
           storageSettings: { ...INITIAL_SITE_CONTENT.storageSettings, ...parsed.storageSettings },
           emailTemplates: { ...INITIAL_SITE_CONTENT.emailTemplates, ...parsed.emailTemplates },
         };
@@ -348,6 +414,8 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
             company: { ...prev.company, ...(serverData.company || {}) },
             homeCopy: { ...prev.homeCopy, ...(serverData.homeCopy || {}) },
             aboutCopy: { ...prev.aboutCopy, ...(serverData.aboutCopy || {}) },
+            projectsCopy: { ...(prev.projectsCopy || INITIAL_PROJECTS_COPY), ...(serverData.projectsCopy || {}) },
+            contactCopy: { ...(prev.contactCopy || INITIAL_CONTACT_COPY), ...(serverData.contactCopy || {}) },
             storageSettings: { ...prev.storageSettings, ...(serverData.storageSettings || {}) },
           }));
         }
@@ -371,6 +439,8 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
             company: { ...prev.company, ...(cloudData.company || {}) },
             homeCopy: { ...prev.homeCopy, ...(cloudData.homeCopy || {}) },
             aboutCopy: { ...prev.aboutCopy, ...(cloudData.aboutCopy || {}) },
+            projectsCopy: { ...(prev.projectsCopy || INITIAL_PROJECTS_COPY), ...(cloudData.projectsCopy || {}) },
+            contactCopy: { ...(prev.contactCopy || INITIAL_CONTACT_COPY), ...(cloudData.contactCopy || {}) },
             storageSettings: { ...prev.storageSettings, ...(cloudData.storageSettings || {}) },
           }));
           setCloudSyncStatus('synced');
@@ -600,6 +670,30 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
   };
 
+  const updateContactCopy = (partial: Partial<ContactCopy>) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        contactCopy: { ...(prev.contactCopy || INITIAL_CONTACT_COPY), ...partial },
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
+  const updateCmsNavItems = (items: CmsNavItem[]) => {
+    setContent((prev) => {
+      const updated = {
+        ...prev,
+        cmsNavItems: items,
+        lastUpdated: new Date().toISOString()
+      };
+      persistContent(updated);
+      return updated;
+    });
+  };
+
   const updateStorageSettings = (partial: Partial<StorageSettings>) => {
     setContent((prev) => {
       const updated = {
@@ -818,6 +912,8 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
         updateHomeCopy,
         updateAboutCopy,
         updateProjectsCopy,
+        updateContactCopy,
+        updateCmsNavItems,
         updateStorageSettings,
         updateEmailTemplates,
         resetToDefaults,
