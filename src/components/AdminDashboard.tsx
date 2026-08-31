@@ -39,6 +39,7 @@ import {
   Factory,
   Store,
   Eye, 
+  EyeOff,
   Copy, 
   Github, 
   Flame, 
@@ -167,7 +168,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   const [resetStep, setResetStep] = useState<1 | 2>(1);
   const [resetEmail, setResetEmail] = useState<string>('info@topbuildgroup.ca');
   const [resetCode, setResetCode] = useState<string>('');
-  const [receivedCodeNotice, setReceivedCodeNotice] = useState<string>('');
   const [resetNewPassword, setResetNewPassword] = useState<string>('');
   const [resetConfirmPassword, setResetConfirmPassword] = useState<string>('');
   const [isRequestingCode, setIsRequestingCode] = useState<boolean>(false);
@@ -201,7 +201,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     e.preventDefault();
     setResetError('');
     setResetSuccess('');
-    setReceivedCodeNotice('');
 
     if (!resetEmail.trim()) {
       setResetError('관리자 이메일을 입력해주세요.');
@@ -216,11 +215,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
       setResetError(res.error || '인증 코드 발송에 실패했습니다.');
     } else {
       setResetStep(2);
-      setResetSuccess(res.message || '이메일로 인증 코드가 발송되었습니다.');
-      if (res.verificationCode) {
-        setReceivedCodeNotice(res.verificationCode);
-        setResetCode(res.verificationCode);
-      }
+      setResetSuccess(res.message || '등록된 관리자 이메일(info@topbuildgroup.ca)로 6자리 보안 인증 코드가 발송되었습니다. 메일 수신함을 확인해주세요.');
+      setResetCode('');
     }
   };
 
@@ -270,6 +266,100 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
       triggerSaveNotification('Synced to Firebase Firestore Cloud!');
     } else {
       triggerSaveNotification('Save failed. Check Firebase network permissions.');
+    }
+  };
+
+  // Cloudflare R2 Credentials Cloud Sync State
+  const [r2AccountIdInput, setR2AccountIdInput] = useState<string>(content.storageSettings?.cloudflareAccountId || '');
+  const [r2AccessKeyInput, setR2AccessKeyInput] = useState<string>(content.storageSettings?.cloudflareAccessKeyId || '');
+  const [r2SecretKeyInput, setR2SecretKeyInput] = useState<string>(content.storageSettings?.cloudflareSecretAccessKey || '');
+  const [r2BucketInput, setR2BucketInput] = useState<string>(content.storageSettings?.cloudflareBucketName || 'topbuild-images');
+  const [r2DomainInput, setR2DomainInput] = useState<string>(content.storageSettings?.cloudflareR2Domain || 'https://topbuildgroup.ca');
+  const [isSavingR2Creds, setIsSavingR2Creds] = useState<boolean>(false);
+  const [r2CredsFeedback, setR2CredsFeedback] = useState<{ success: boolean; message: string } | null>(null);
+  const [showR2Secret, setShowR2Secret] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (content.storageSettings) {
+      if (content.storageSettings.cloudflareAccountId && !r2AccountIdInput) {
+        setR2AccountIdInput(content.storageSettings.cloudflareAccountId);
+      }
+      if (content.storageSettings.cloudflareAccessKeyId && !r2AccessKeyInput) {
+        setR2AccessKeyInput(content.storageSettings.cloudflareAccessKeyId);
+      }
+      if (content.storageSettings.cloudflareSecretAccessKey && !r2SecretKeyInput) {
+        setR2SecretKeyInput(content.storageSettings.cloudflareSecretAccessKey);
+      }
+      if (content.storageSettings.cloudflareBucketName) {
+        setR2BucketInput(content.storageSettings.cloudflareBucketName);
+      }
+      if (content.storageSettings.cloudflareR2Domain) {
+        setR2DomainInput(content.storageSettings.cloudflareR2Domain);
+      }
+    }
+  }, [content.storageSettings]);
+
+  const handleSaveR2Credentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setR2CredsFeedback(null);
+
+    if (!r2AccountIdInput.trim() || !r2AccessKeyInput.trim() || !r2SecretKeyInput.trim()) {
+      setR2CredsFeedback({
+        success: false,
+        message: 'Account ID, Access Key ID, Secret Key를 모두 입력해주세요.'
+      });
+      return;
+    }
+
+    setIsSavingR2Creds(true);
+    try {
+      const resOk = await fetch('/api/r2/save-credentials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accountId: r2AccountIdInput.trim(),
+          accessKeyId: r2AccessKeyInput.trim(),
+          secretAccessKey: r2SecretKeyInput.trim(),
+          bucket: (r2BucketInput.trim() || 'topbuild-media-assets'),
+          publicDomain: (r2DomainInput.trim() || 'https://cdn.topbuildgroup.ca')
+        })
+      });
+      const data = await resOk.json();
+      if (resOk.ok && data.success) {
+        setR2CredsFeedback({
+          success: data.testPassed !== false,
+          message: data.message || 'Cloudflare R2 자격증명이 저장되고 연결되었습니다.'
+        });
+
+        updateStorageSettings({
+          cloudflareAccountId: r2AccountIdInput.trim(),
+          cloudflareAccessKeyId: r2AccessKeyInput.trim(),
+          cloudflareSecretAccessKey: r2SecretKeyInput.trim(),
+          cloudflareBucketName: r2BucketInput.trim(),
+          cloudflareR2Domain: r2DomainInput.trim(),
+        });
+
+        // Trigger firestore sync
+        saveToFirestore();
+
+        // Refresh R2 status
+        const statusRes = await fetch('/api/r2/status');
+        const statusData不易 = await statusRes.json();
+        setR2ConfigStatus(statusData不易);
+        triggerSaveNotification('Cloudflare R2 클라우드 자격증명이 동기화되었습니다.');
+      } else {
+        setR2CredsFeedback({
+          success: false,
+          message: data.error || '자격증명 저장에 실패했습니다.'
+        });
+      }
+    } catch (err: any) {
+      setR2CredsFeedback({
+        success: false,
+        message: `저장 실패: ${err.message || String(err)}`
+      });
+    } finally {
+      setIsSavingR2Creds(false);
     }
   };
 
@@ -379,20 +469,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
             <div className="p-3 bg-green-950/80 border border-green-800/80 rounded-sm text-xs text-green-200 flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0 mt-0.5" />
               <span>{resetSuccess}</span>
-            </div>
-          )}
-
-          {isForgotPasswordMode && receivedCodeNotice && (
-            <div className="p-3.5 bg-[#F26B21]/15 border border-[#F26B21]/60 rounded-sm text-xs text-neutral-200 space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-[#F26B21]">발급된 보안 인증 코드</span>
-                <span className="font-mono font-bold text-base text-white tracking-widest bg-neutral-900 px-2 py-0.5 rounded border border-neutral-700">
-                  {receivedCodeNotice}
-                </span>
-              </div>
-              <p className="text-[11px] text-neutral-400">
-                인증 코드가 자동 입력되었습니다. 아래에 사용하실 새 비밀번호를 입력해주세요.
-              </p>
             </div>
           )}
 
@@ -5001,9 +5077,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                     <h2 className="text-xl font-bold text-[#111111]">Cloudflare R2 & Storage Diagnostic</h2>
                   </div>
                   <p className="text-xs text-neutral-500 mt-0.5">
-                    고용량 사진 저장소(Cloudflare R2 CDN) 실시간 연결 상태 점검 및 서버 업로드 진단을 제공합니다.
+                    고용량 사진 저장소(Cloudflare R2 CDN) 실시간 연결 상태 점검 및 클라우드 자격증명 영구 동기화를 관리합니다.
                   </p>
                 </div>
+
+                {/* 1. REAL-TIME R2 STATUS BADGE */}
                 <div className="p-5 bg-orange-50/50 border border-orange-200 rounded-sm space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -5040,7 +5118,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
                         <CheckCircle2 className="w-4 h-4 text-[#F26B21]" />
-                        <span>서버 환경 변수 감지 현황 (Real-time Key Status)</span>
+                        <span>실시간 R2 키 및 버킷 감지 현황 (Real-time Key Status)</span>
                       </span>
                       <button
                         type="button"
@@ -5105,6 +5183,140 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                     )}
                   </div>
 
+                  {/* 2. CLOUDFLARE R2 CREDENTIALS CLOUD MANAGER */}
+                  <form onSubmit={handleSaveR2Credentials} className="bg-neutral-900 text-white p-5 rounded-sm space-y-4">
+                    <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+                      <div className="flex items-center gap-2">
+                        <KeyRound className="w-4 h-4 text-[#F26B21]" />
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-white">
+                          Cloudflare R2 API 자격 증명 등록 및 클라우드 동기화 (Cloud Sync)
+                        </h4>
+                      </div>
+                      <span className="text-[10px] bg-neutral-800 text-neutral-300 px-2 py-0.5 rounded-sm border border-neutral-700">
+                        모든 접속 URL(직접 URL / 배포 / 에디터) 영구 동기화
+                      </span>
+                    </div>
+
+                    <p className="text-[11px] text-neutral-400 leading-relaxed">
+                      AI Studio 에디터 내부(Dev)와 직접 접속 URL 간의 환경 변수 분리를 해결하기 위해, 여기서 R2 API 키를 1회 입력 및 저장하면 <strong>Google Cloud Firestore 및 서버 스토리지에 안전하게 보관</strong>되어 어떤 URL로 접속하더라도 동일하게 Cloudflare R2 버킷에 사진이 자동 업로드됩니다.
+                    </p>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[11px] font-bold text-neutral-300 block mb-1">
+                          1. Cloudflare Account ID <span className="text-[#F26B21]">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={r2AccountIdInput}
+                          onChange={(e) => setR2AccountIdInput(e.target.value)}
+                          placeholder="예: 7ddda...1cd3 (Cloudflare 대시보드 우측 하단 Account ID)"
+                          className="w-full text-xs bg-neutral-800 border border-neutral-700 rounded-sm px-3 py-2 text-white font-mono placeholder-neutral-500 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-bold text-neutral-300 block mb-1">
+                          2. R2 Access Key ID <span className="text-[#F26B21]">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={r2AccessKeyInput}
+                          onChange={(e) => setR2AccessKeyInput(e.target.value)}
+                          placeholder="예: 89456...4561 (R2 API 토큰 생성 시 발급)"
+                          className="w-full text-xs bg-neutral-800 border border-neutral-700 rounded-sm px-3 py-2 text-white font-mono placeholder-neutral-500 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="text-[11px] font-bold text-neutral-300 block mb-1">
+                          3. R2 Secret Access Key <span className="text-[#F26B21]">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showR2Secret ? 'text' : 'password'}
+                            value={r2SecretKeyInput}
+                            onChange={(e) => setR2SecretKeyInput(e.target.value)}
+                            placeholder="예: fb03f...908c (R2 API 토큰 Secret Access Key)"
+                            className="w-full text-xs bg-neutral-800 border border-neutral-700 rounded-sm pl-3 pr-10 py-2 text-white font-mono placeholder-neutral-500 focus:outline-none focus:border-[#F26B21]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowR2Secret(!showR2Secret)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white cursor-pointer"
+                          >
+                            {showR2Secret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-bold text-neutral-300 block mb-1">
+                          4. R2 Bucket Name
+                        </label>
+                        <input
+                          type="text"
+                          value={r2BucketInput}
+                          onChange={(e) => setR2BucketInput(e.target.value)}
+                          placeholder="topbuild-images 또는 topbuild-media-assets"
+                          className="w-full text-xs bg-neutral-800 border border-neutral-700 rounded-sm px-3 py-2 text-white font-mono placeholder-neutral-500 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-bold text-neutral-300 block mb-1">
+                          5. Public CDN Domain / Prefix
+                        </label>
+                        <input
+                          type="text"
+                          value={r2DomainInput}
+                          onChange={(e) => setR2DomainInput(e.target.value)}
+                          placeholder="https://cdn.topbuildgroup.ca 또는 https://pub-xxx.r2.dev"
+                          className="w-full text-xs bg-neutral-800 border border-neutral-700 rounded-sm px-3 py-2 text-white font-mono placeholder-neutral-500 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                      <div className="text-[11px] text-neutral-400">
+                        버튼 클릭 시 자격 증명이 영구 저장되며 실시간 통신 테스트가 진행됩니다.
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isSavingR2Creds}
+                        className="w-full sm:w-auto bg-[#F26B21] hover:bg-[#d95915] disabled:opacity-50 text-white px-5 py-2.5 rounded-sm text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+                      >
+                        {isSavingR2Creds ? (
+                          <>
+                            <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                            <span>연결 및 클라우드 동기화 중...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Cloud className="w-3.5 h-3.5" />
+                            <span>R2 자격 증명 저장 및 클라우드 즉시 연결</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {r2CredsFeedback && (
+                      <div className={`p-3 rounded-sm text-xs flex items-center gap-2 border ${
+                        r2CredsFeedback.success
+                          ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800'
+                          : 'bg-red-950/80 text-red-300 border-red-800'
+                      }`}>
+                        {r2CredsFeedback.success ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                        )}
+                        <span>{r2CredsFeedback.message}</span>
+                      </div>
+                    )}
+                  </form>
+
                   <p className="text-xs text-neutral-700 leading-relaxed">
                     Zero egress-fee object storage powered by <strong>Cloudflare R2</strong> with <strong>서버사이드 자동 이미지 최적화(Sharp WebP Engine)</strong> 탑재. 업로드되는 모든 고용량 사진은 위치와 용도에 맞게 최적의 해상도와 WebP 포맷으로 자동 압축 변환되어 저장소 용량과 트래픽 비용을 최대 90% 이상 절감합니다.
                   </p>
@@ -5151,46 +5363,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                    <div>
-                      <label className="text-xs font-bold text-neutral-800 block mb-1">
-                        Cloudflare Public CDN Domain / Prefix
-                      </label>
-                      <input
-                        type="text"
-                        value={content.storageSettings.cloudflareR2Domain}
-                        onChange={(e) => {
-                          updateStorageSettings({ cloudflareR2Domain: e.target.value });
-                          triggerSaveNotification();
-                        }}
-                        placeholder="https://pub-xxxx.r2.dev 또는 https://cdn.topbuildgroup.ca"
-                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
-                      />
-                      <span className="text-[10px] text-neutral-500 mt-0.5 block">
-                        Your custom domain or public R2.dev URL connected to the bucket
-                      </span>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-neutral-800 block mb-1">
-                        R2 Bucket Name
-                      </label>
-                      <input
-                        type="text"
-                        value={content.storageSettings.cloudflareBucketName}
-                        onChange={(e) => {
-                          updateStorageSettings({ cloudflareBucketName: e.target.value });
-                          triggerSaveNotification();
-                        }}
-                        placeholder="topbuild-media-assets"
-                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
-                      />
-                      <span className="text-[10px] text-neutral-500 mt-0.5 block">
-                        Cloudflare R2 Bucket identifier
-                      </span>
-                    </div>
-                  </div>
-
                   {/* Cloudflare API Setup Guide */}
                   <div className="bg-neutral-900 text-neutral-200 p-4 rounded-sm text-xs space-y-2">
                     <span className="font-bold text-white block">
@@ -5199,15 +5371,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                     <ol className="list-decimal list-inside space-y-1 text-neutral-300 text-[11px] leading-relaxed">
                       <li>Log in to <strong className="text-white">Cloudflare Dashboard</strong> → Go to <strong className="text-white">R2 Object Storage</strong>.</li>
                       <li>Click <strong className="text-white">"Manage R2 API Tokens"</strong> → <strong className="text-white">"Create API Token"</strong> (Permissions: Object Read & Write).</li>
-                      <li>Add the following environment variables to your Cloud Run / Vercel deployment:
-                        <div className="mt-1.5 p-2 bg-black/60 rounded-xs font-mono text-[10px] text-orange-300 space-y-0.5">
-                          <div>CLOUDFLARE_R2_ACCOUNT_ID=&lt;your_account_id&gt;</div>
-                          <div>CLOUDFLARE_R2_ACCESS_KEY_ID=&lt;your_access_key_id&gt;</div>
-                          <div>CLOUDFLARE_R2_SECRET_ACCESS_KEY=&lt;your_secret_access_key&gt;</div>
-                          <div>CLOUDFLARE_R2_BUCKET_NAME=topbuild-media-assets</div>
-                          <div>CLOUDFLARE_R2_PUBLIC_DOMAIN=https://cdn.topbuildgroup.ca</div>
-                        </div>
-                      </li>
+                      <li>위의 <strong className="text-[#F26B21]">R2 자격 증명 등록 폼</strong>에 복사한 Account ID, Access Key ID, Secret Key를 입력하고 저장을 누르면 모든 환경에서 즉시 동기화됩니다.</li>
                     </ol>
                   </div>
                 </div>

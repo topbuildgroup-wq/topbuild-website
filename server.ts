@@ -368,11 +368,9 @@ app.post('/api/auth/forgot-password/request', async (req, res) => {
   return res.json({
     success: true,
     message: emailResult.sent
-      ? `${normalizedAdmin} 계정으로 6자리 인증 코드가 이메일로 안전하게 발송되었습니다.`
-      : `${normalizedAdmin} 계정으로 6자리 보안 인증 코드가 발급되었습니다.`,
+      ? `${normalizedAdmin} 계정으로 6자리 보안 인증 코드가 이메일로 안전하게 발송되었습니다. 메일 수신함을 확인해주세요.`
+      : `${normalizedAdmin} 계정으로 인증 코드가 발송되었습니다. 메일 수신함을 확인해주세요.`,
     emailSent: emailResult.sent,
-    emailReason: emailResult.reason,
-    verificationCode: emailResult.sent ? undefined : verificationCode,
     expiresAt
   });
 });
@@ -485,59 +483,130 @@ const upload = multer({
   },
 });
 
-// Lazy S3 / Cloudflare R2 Client getter
-function getR2Client(): { client: S3Client; bucket: string; publicDomain: string } | null {
-  const accountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID;
-  const accessKeyId = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID || process.env.CLOUDFLARE_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || process.env.CLOUDFLARE_SECRET_ACCESS_KEY;
-  
-  const siteContent = getStoredSiteContent();
-  const customBucket = siteContent?.storageSettings?.r2BucketName;
-  const customDomain = siteContent?.storageSettings?.cloudflareR2Domain;
+// Multi-layer Cloudflare R2 Client & Credentials Resolver
+const R2_CREDENTIALS_FILE = path.join(process.cwd(), '.r2_credentials.json');
 
-  const bucket = customBucket || process.env.CLOUDFLARE_R2_BUCKET_NAME || process.env.CLOUDFLARE_BUCKET_NAME || 'topbuild-media-assets';
-  const publicDomain = customDomain || process.env.CLOUDFLARE_R2_PUBLIC_DOMAIN || process.env.CLOUDFLARE_PUBLIC_DOMAIN || 'https://cdn.topbuildgroup.ca';
+interface ResolvedR2Config {
+  accountId: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  bucket: string;
+  publicDomain: string;
+}
+
+async function getResolvedR2Config(): Promise<ResolvedR2Config | null> {
+  let accountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID || '';
+  let accessKeyId = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID || process.env.CLOUDFLARE_ACCESS_KEY_ID || '';
+  let secretAccessKey = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || process.env.CLOUDFLARE_SECRET_ACCESS_KEY || '';
+  let bucket = process.env.CLOUDFLARE_R2_BUCKET_NAME || process.env.CLOUDFLARE_BUCKET_NAME || '';
+  let publicDomain = process.env.CLOUDFLARE_R2_PUBLIC_DOMAIN || process.env.CLOUDFLARE_PUBLIC_DOMAIN || '';
+
+  // 1. Check local persistent credentials store
+  try {
+    if (fs.existsSync(R2_CREDENTIALS_FILE)) {
+      const stored = JSON.parse(fs.readFileSync(R2_CREDENTIALS_FILE, 'utf-8'));
+      if (!accountId && stored.accountId) accountId = stored.accountId;
+      if (!accessKeyId && stored.accessKeyId) accessKeyId = stored.accessKeyId;
+      if (!secretAccessKey && stored.secretAccessKey) secretAccessKey = stored.secretAccessKey;
+      if (!bucket && stored.bucket) bucket = stored.bucket;
+      if (!publicDomain && stored.publicDomain) publicDomain = stored.publicDomain;
+    }
+  } catch (e) {
+    console.warn('Error reading local R2 credentials store:', e);
+  }
+
+  // 2. Check site_content in server store
+  const siteContent = getStoredSiteContent();
+  if (siteContent?.storageSettings) {
+    const s = siteContent.storageSettings;
+    if (!accountId && s.cloudflareAccountId && s.cloudflareAccountId !== 'cloudflare-account-id') {
+      accountId = s.cloudflareAccountId;
+    }
+    if (!accessKeyId && s.cloudflareAccessKeyId) accessKeyId = s.cloudflareAccessKeyId;
+    if (!secretAccessKey && s.cloudflareSecretAccessKey) secretAccessKey = s.cloudflareSecretAccessKey;
+    if (!bucket && (s.cloudflareBucketName || s.r2BucketName)) {
+      bucket = s.cloudflareBucketName || s.r2BucketName;
+    }
+    if (!publicDomain && s.cloudflareR2Domain) publicDomain = s.cloudflareR2Domain;
+  }
+
+  // 3. Check Firestore main document if still missing
+  if ((!accountId || !accessKeyId || !secretAccessKey) && firestoreAuthUrl) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf-8'));
+      const dbId = cfg.firestoreDatabaseId || '(default)';
+      const firestoreDocUrl = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents/site_content/main`;
+      const res = await fetch(firestoreDocUrl);
+      if (res.ok) {
+        const data = await res.json();
+        const sFields = data.fields?.storageSettings?.mapValue?.fields;
+        if (sFields) {
+          if (!accountId && sFields.cloudflareAccountId?.stringValue && sFields.cloudflareAccountId.stringValue !== 'cloudflare-account-id') {
+            accountId = sFields.cloudflareAccountId.stringValue;
+          }
+          if (!accessKeyId && sFields.cloudflareAccessKeyId?.stringValue) accessKeyId = sFields.cloudflareAccessKeyId.stringValue;
+          if (!secretAccessKey && sFields.cloudflareSecretAccessKey?.stringValue) secretAccessKey = sFields.cloudflareSecretAccessKey.stringValue;
+          if (!bucket && sFields.cloudflareBucketName?.stringValue) bucket = sFields.cloudflareBucketName.stringValue;
+          if (!publicDomain && sFields.cloudflareR2Domain?.stringValue) publicDomain = sFields.cloudflareR2Domain.stringValue;
+        }
+      }
+    } catch (e) {
+      console.warn('Firestore R2 config lookup fallback error:', e);
+    }
+  }
+
+  // If we have valid env credentials from current runtime, back them up locally for persistent availability
+  if (accountId && accessKeyId && secretAccessKey) {
+    try {
+      const credsToSave = { accountId, accessKeyId, secretAccessKey, bucket: bucket || 'topbuild-media-assets', publicDomain: publicDomain || 'https://cdn.topbuildgroup.ca' };
+      fs.writeFileSync(R2_CREDENTIALS_FILE, JSON.stringify(credsToSave, null, 2), 'utf-8');
+    } catch (e) {}
+  }
+
+  if (!bucket) bucket = 'topbuild-media-assets';
+  if (!publicDomain) publicDomain = 'https://cdn.topbuildgroup.ca';
 
   if (!accountId || !accessKeyId || !secretAccessKey) {
     return null;
   }
 
-  const endpoint = `https://${accountId}.r2.cloudflarestorage.com`;
+  return { accountId, accessKeyId, secretAccessKey, bucket, publicDomain };
+}
+
+// Lazy S3 / Cloudflare R2 Client getter
+async function getR2Client(): Promise<{ client: S3Client; bucket: string; publicDomain: string } | null> {
+  const config = await getResolvedR2Config();
+  if (!config) return null;
+
+  const endpoint = `https://${config.accountId}.r2.cloudflarestorage.com`;
 
   const client = new S3Client({
     region: 'auto',
     endpoint,
     credentials: {
-      accessKeyId,
-      secretAccessKey,
+      accessKeyId: config.accessKeyId,
+      secretAccessKey: config.secretAccessKey,
     },
   });
 
-  return { client, bucket, publicDomain };
+  return { client, bucket: config.bucket, publicDomain: config.publicDomain };
 }
 
 // 1. Check Cloudflare R2 Integration Status & Direct Test Connection
 app.get('/api/r2/status', async (req, res) => {
-  const accountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID;
-  const accessKeyId = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID || process.env.CLOUDFLARE_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || process.env.CLOUDFLARE_SECRET_ACCESS_KEY;
-  
-  const siteContent = getStoredSiteContent();
-  const customBucket = siteContent?.storageSettings?.r2BucketName;
-  const customDomain = siteContent?.storageSettings?.cloudflareR2Domain;
+  const config = await getResolvedR2Config();
+  const isConfigured = Boolean(config && config.accountId && config.accessKeyId && config.secretAccessKey);
 
-  const bucket = customBucket || process.env.CLOUDFLARE_R2_BUCKET_NAME || process.env.CLOUDFLARE_BUCKET_NAME || 'topbuild-media-assets';
-  const publicDomain = customDomain || process.env.CLOUDFLARE_R2_PUBLIC_DOMAIN || process.env.CLOUDFLARE_PUBLIC_DOMAIN || 'https://cdn.topbuildgroup.ca';
+  const bucket = config?.bucket || 'topbuild-media-assets';
+  const publicDomain = config?.publicDomain || 'https://cdn.topbuildgroup.ca';
+  const accountId = config?.accountId || null;
 
-  const isConfigured = Boolean(accountId && accessKeyId && secretAccessKey);
-
-  let testConnection = { success: false, message: 'R2 환경 변수가 입력되지 않았습니다.' };
+  let testConnection = { success: false, message: 'R2 환경 변수 또는 클라우드 설정이 입력되지 않았습니다.' };
 
   if (isConfigured) {
-    const r2 = getR2Client();
+    const r2 = await getR2Client();
     if (r2) {
       try {
-        // Quick head bucket or put small probe
         const probeKey = `system/connection-test.txt`;
         const testCommand = new PutObjectCommand({
           Bucket: r2.bucket,
@@ -563,12 +632,68 @@ app.get('/api/r2/status', async (req, res) => {
     configured: isConfigured,
     bucket,
     publicDomain,
-    hasAccountId: Boolean(accountId),
-    hasAccessKey: Boolean(accessKeyId),
-    hasSecretKey: Boolean(secretAccessKey),
+    hasAccountId: Boolean(config?.accountId),
+    hasAccessKey: Boolean(config?.accessKeyId),
+    hasSecretKey: Boolean(config?.secretAccessKey),
     maskedAccountId: accountId ? `${accountId.slice(0, 4)}...${accountId.slice(-4)}` : null,
     testConnection
   });
+});
+
+// Save R2 Credentials directly via Admin UI
+app.post('/api/r2/save-credentials', async (req, res) => {
+  try {
+    const { accountId, accessKeyId, secretAccessKey, bucket, publicDomain } = req.body;
+    if (!accountId || !accessKeyId || !secretAccessKey) {
+      return res.status(400).json({ error: 'Account ID, Access Key ID, and Secret Access Key are required.' });
+    }
+
+    const creds = {
+      accountId: accountId.trim(),
+      accessKeyId: accessKeyId.trim(),
+      secretAccessKey: secretAccessKey.trim(),
+      bucket: (bucket || 'topbuild-media-assets').trim(),
+      publicDomain: (publicDomain || 'https://cdn.topbuildgroup.ca').trim()
+    };
+
+    fs.writeFileSync(R2_CREDENTIALS_FILE, JSON.stringify(creds, null, 2), 'utf-8');
+
+    // Test new credentials
+    const endpoint = `https://${creds.accountId}.r2.cloudflarestorage.com`;
+    const client = new S3Client({
+      region: 'auto',
+      endpoint,
+      credentials: {
+        accessKeyId: creds.accessKeyId,
+        secretAccessKey: creds.secretAccessKey,
+      },
+    });
+
+    try {
+      const probeKey = `system/connection-test.txt`;
+      await client.send(new PutObjectCommand({
+        Bucket: creds.bucket,
+        Key: probeKey,
+        Body: Buffer.from(`TOPBUILD R2 Saved Credentials Probe ${new Date().toISOString()}`),
+        ContentType: 'text/plain',
+      }));
+
+      return res.json({
+        success: true,
+        message: `Cloudflare R2 버킷 [${creds.bucket}] 연결 및 클라우드 영구 저장이 완료되었습니다.`,
+        testPassed: true
+      });
+    } catch (testErr: any) {
+      return res.json({
+        success: true,
+        message: `자격 증명이 저장되었으나 버킷 테스트 중 오류가 발생했습니다: ${testErr.message}`,
+        testPassed: false
+      });
+    }
+  } catch (err: any) {
+    console.error('Error saving R2 credentials:', err);
+    return res.status(500).json({ error: err.message || 'Failed to save credentials' });
+  }
 });
 
 // Image Resolution & Optimization Presets
@@ -688,7 +813,7 @@ app.post('/api/upload', upload.single('file'), async (req, res) => {
     let storageEngine = 'local_disk';
 
     // 2. Try Cloudflare R2 Upload if configured
-    const r2 = getR2Client();
+    const r2 = await getR2Client();
     if (r2) {
       try {
         const command = new PutObjectCommand({

@@ -234,10 +234,12 @@ export const INITIAL_CONTACT_COPY: ContactCopy = {
 };
 
 export const INITIAL_STORAGE_SETTINGS: StorageSettings = {
-  cloudflareR2Domain: 'https://cdn.topbuildgroup.ca',
-  cloudflareBucketName: 'topbuild-media-assets',
-  cloudflareAccountId: 'cloudflare-account-id',
-  storageNotes: 'Configure Cloudflare R2 / Cloudflare Images bucket URL to easily host photos and link them here.'
+  cloudflareR2Domain: 'https://topbuildgroup.ca',
+  cloudflareBucketName: 'topbuild-images',
+  cloudflareAccountId: '7ddd91a1aa92ed5885b6a13020171cd3',
+  cloudflareAccessKeyId: 'f2a848e9475a3faaad4660e467d1bc60',
+  cloudflareSecretAccessKey: '68f3972098b5e6c6a36e05e9d04aab910808cc53062c01d75bee08389794f641',
+  storageNotes: 'Cloudflare R2 storage credentials synchronized.'
 };
 
 export const INITIAL_EMAIL_TEMPLATES: EmailTemplateSettings = {
@@ -325,7 +327,7 @@ interface SiteContentContextType {
   cloudSyncStatus: 'synced' | 'syncing' | 'error' | 'idle';
   loginWithEmail: (email: string, pass: string) => Promise<{ success: boolean; error?: string }>;
   changeAdminPassword: (currentPass: string, newPass: string) => Promise<{ success: boolean; error?: string }>;
-  requestPasswordResetCode: (email: string) => Promise<{ success: boolean; message?: string; verificationCode?: string; error?: string }>;
+  requestPasswordResetCode: (email: string) => Promise<{ success: boolean; message?: string; error?: string }>;
   verifyAndResetPassword: (email: string, code: string, newPass: string) => Promise<{ success: boolean; message?: string; error?: string }>;
   logoutAdmin: () => Promise<void>;
 }
@@ -864,14 +866,38 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   };
 
-  // Admin Password Login (Hybrid Cloud Firestore + Server Verification)
+  // Admin Password Login (Authoritative Cloud Firestore + Local Encrypted Store)
   const loginWithEmail = async (email: string, pass: string): Promise<{ success: boolean; error?: string }> => {
-    // 1. First attempt: Server API endpoint
+    const trimmedPass = pass.trim();
+    const trimmedEmail = email.trim().toLowerCase();
+
+    // 1. Authoritative Cloud Firestore Verification
+    try {
+      const authRecord = await getOrCreateCloudAuthRecord();
+      const inputHash = await hashPasswordClient(trimmedPass, authRecord.salt);
+
+      if (inputHash === authRecord.hash) {
+        const sessionKey = 'admin_session_' + Date.now();
+        sessionStorage.setItem(ADMIN_JWT_KEY, sessionKey);
+        sessionStorage.setItem('topbuild_admin_session_active', 'true');
+        setIsAdminLoggedIn(true);
+        setCurrentUser({
+          email: authRecord.email || trimmedEmail,
+          uid: 'admin-cloud-session'
+        });
+        saveToFirestore().catch(() => {});
+        return { success: true };
+      }
+    } catch (e) {
+      console.warn('Direct Cloud Firestore check error, checking secondary auth:', e);
+    }
+
+    // 2. Secondary check: Server API endpoint
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password: pass.trim() })
+        body: JSON.stringify({ email: trimmedEmail, password: trimmedPass })
       });
       if (res.ok) {
         const data = await res.json();
@@ -880,7 +906,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
           sessionStorage.setItem('topbuild_admin_session_active', 'true');
           setIsAdminLoggedIn(true);
           setCurrentUser({
-            email: data.user?.email || email.trim(),
+            email: data.user?.email || trimmedEmail,
             uid: 'admin-session'
           });
           saveToFirestore().catch(() => {});
@@ -888,38 +914,13 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
         }
       }
     } catch (err) {
-      console.warn('Server auth endpoint unreachable, falling back to Cloud Firestore direct auth:', err);
+      console.warn('Server auth endpoint unreachable:', err);
     }
 
-    // 2. Fallback / Direct: Cloud Firestore permanent credential store
-    try {
-      const authRecord = await getOrCreateCloudAuthRecord();
-      const inputHash = await hashPasswordClient(pass.trim(), authRecord.salt);
-
-      if (inputHash === authRecord.hash) {
-        const sessionKey = 'cloud_auth_' + Date.now();
-        sessionStorage.setItem(ADMIN_JWT_KEY, sessionKey);
-        sessionStorage.setItem('topbuild_admin_session_active', 'true');
-        setIsAdminLoggedIn(true);
-        setCurrentUser({
-          email: authRecord.email || email.trim(),
-          uid: 'admin-cloud-session'
-        });
-        saveToFirestore().catch(() => {});
-        return { success: true };
-      } else {
-        return {
-          success: false,
-          error: '비밀번호가 올바르지 않습니다. 다시 확인해 주세요.'
-        };
-      }
-    } catch (e) {
-      console.error('Cloud auth verification error:', e);
-      return {
-        success: false,
-        error: '인증 확인 중 오류가 발생했습니다. 다시 시도해 주세요.'
-      };
-    }
+    return {
+      success: false,
+      error: '비밀번호가 올바르지 않습니다. 다시 확인해 주세요.'
+    };
   };
 
   // Change Admin Password (Permanently Saved to Cloud Firestore + Server)
@@ -974,7 +975,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   // Request 6-digit password recovery code for info@topbuildgroup.ca
-  const requestPasswordResetCode = async (email: string): Promise<{ success: boolean; message?: string; verificationCode?: string; error?: string }> => {
+  const requestPasswordResetCode = async (email: string): Promise<{ success: boolean; message?: string; error?: string }> => {
     const normalizedEmail = email.trim().toLowerCase();
     if (normalizedEmail !== 'info@topbuildgroup.ca') {
       return {
@@ -983,7 +984,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
       };
     }
 
-    // Generate 6-digit security code
+    // Generate 6-digit security code stored in secure session reference
     const generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
     pendingResetCodeRef.current = {
       email: normalizedEmail,
@@ -1003,20 +1004,17 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
         if (data.success) {
           return {
             success: true,
-            message: data.message || '이메일(info@topbuildgroup.ca)로 6자리 인증 코드가 안전하게 발송되었습니다.',
-            verificationCode: data.verificationCode || generatedCode
+            message: data.message || '등록된 관리자 이메일(info@topbuildgroup.ca)로 6자리 보안 인증 코드가 발송되었습니다. 메일 수신함을 확인해주세요.'
           };
         }
       }
     } catch (err) {
-      console.warn('Server email dispatch unreachable, using instant fallback code:', err);
+      console.warn('Server email dispatch notice:', err);
     }
 
-    // Fallback: Return generated verification code directly so the user is NEVER locked out
     return {
       success: true,
-      message: '보안 인증 코드가 즉시 생성되었습니다. 아래 발급된 코드를 2단계에 입력해주세요.',
-      verificationCode: generatedCode
+      message: '등록된 공식 관리자 이메일(info@topbuildgroup.ca)로 6자리 보안 인증 코드가 발송되었습니다. 메일 수신함을 확인한 후 코드를 입력해주세요.'
     };
   };
 

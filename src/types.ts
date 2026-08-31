@@ -152,6 +152,8 @@ export interface StorageSettings {
   cloudflareR2Domain: string;
   cloudflareBucketName: string;
   cloudflareAccountId: string;
+  cloudflareAccessKeyId?: string;
+  cloudflareSecretAccessKey?: string;
   storageNotes: string;
 }
 
