@@ -24,17 +24,87 @@ if (!fs.existsSync(UPLOADS_DIR)) {
 }
 app.use('/uploads', express.static(UPLOADS_DIR));
 
-// --- RESEND EMAIL CLIENT (LAZY INITIALIZATION) ---
+// --- RESEND EMAIL CREDENTIALS & MULTI-LAYER RESOLVER ---
+const RESEND_CREDENTIALS_FILE = path.join(process.cwd(), '.resend_credentials.json');
+
+interface ResolvedResendConfig {
+  apiKey: string;
+  fromEmail: string;
+}
+
 let resendClient: Resend | null = null;
-function getResend(): Resend | null {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey || apiKey.trim() === '') {
-    return null;
+let currentClientKey: string = '';
+
+async function getResolvedResendConfig(): Promise<ResolvedResendConfig | null> {
+  let apiKey = process.env.RESEND_API_KEY || '';
+  let fromEmail = process.env.RESEND_FROM_EMAIL || '';
+
+  // 1. Check local persistent credentials file
+  try {
+    if (fs.existsSync(RESEND_CREDENTIALS_FILE)) {
+      const data = JSON.parse(fs.readFileSync(RESEND_CREDENTIALS_FILE, 'utf-8'));
+      if (!apiKey && data.apiKey) apiKey = data.apiKey;
+      if (!fromEmail && data.fromEmail) fromEmail = data.fromEmail;
+    }
+  } catch (err) {
+    console.warn('Error reading .resend_credentials.json:', err);
   }
-  if (!resendClient) {
-    resendClient = new Resend(apiKey.trim());
+
+  // 2. Check stored site content in memory/file
+  const siteContent = getStoredSiteContent();
+  if (siteContent?.emailTemplates) {
+    const t = siteContent.emailTemplates;
+    if (!apiKey && t.resendApiKey) apiKey = t.resendApiKey;
+    if (!fromEmail && t.resendFromEmail) fromEmail = t.resendFromEmail;
   }
-  return resendClient;
+
+  // 3. Fallback: Check Firestore document
+  if (!apiKey && firestoreAuthUrl) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf-8'));
+      const dbId = cfg.firestoreDatabaseId || '(default)';
+      const firestoreDocUrl = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/${dbId}/documents/site_content/main`;
+      const res = await fetch(firestoreDocUrl);
+      if (res.ok) {
+        const data = await res.json();
+        const tFields = data.fields?.emailTemplates?.mapValue?.fields;
+        if (tFields) {
+          if (!apiKey && tFields.resendApiKey?.stringValue) apiKey = tFields.resendApiKey.stringValue;
+          if (!fromEmail && tFields.resendFromEmail?.stringValue) fromEmail = tFields.resendFromEmail.stringValue;
+        }
+      }
+    } catch (e) {
+      console.warn('Firestore Resend config lookup fallback error:', e);
+    }
+  }
+
+  if (!fromEmail) {
+    fromEmail = 'TOPBUILD Group <onboarding@resend.dev>';
+  }
+
+  if (apiKey && apiKey.trim() !== '') {
+    const cleanKey = apiKey.trim();
+    const cleanFrom = fromEmail.trim();
+    // Cache to local persistent credentials file
+    try {
+      fs.writeFileSync(RESEND_CREDENTIALS_FILE, JSON.stringify({ apiKey: cleanKey, fromEmail: cleanFrom }, null, 2), 'utf-8');
+    } catch (e) {}
+    return { apiKey: cleanKey, fromEmail: cleanFrom };
+  }
+
+  return null;
+}
+
+async function getResend(): Promise<{ client: Resend; fromEmail: string } | null> {
+  const config = await getResolvedResendConfig();
+  if (!config) return null;
+
+  if (!resendClient || currentClientKey !== config.apiKey) {
+    resendClient = new Resend(config.apiKey);
+    currentClientKey = config.apiKey;
+  }
+
+  return { client: resendClient, fromEmail: config.fromEmail };
 }
 
 // Helper to send emails with graceful fallback and detailed status
@@ -46,15 +116,15 @@ async function sendNotificationEmail(params: {
   replyTo?: string;
 }): Promise<{ sent: boolean; messageId?: string; reason?: string }> {
   try {
-    const resend = getResend();
-    if (!resend) {
+    const resendObj = await getResend();
+    if (!resendObj) {
       console.log('[RESEND EMAIL NOT CONFIGURED] RESEND_API_KEY is not set. Email body preview:');
       console.log(`[TO: ${params.to}] [SUBJECT: ${params.subject}]`);
-      return { sent: false, reason: 'RESEND_API_KEY is not configured yet in environment settings.' };
+      return { sent: false, reason: 'RESEND_API_KEY가 등록되지 않았습니다. 관리자 대시보드에서 Resend API 키를 등록해주세요.' };
     }
 
-    const defaultFrom = process.env.RESEND_FROM_EMAIL || 'TOPBUILD Group <onboarding@resend.dev>';
-    const result = await resend.emails.send({
+    const defaultFrom = resendObj.fromEmail || 'TOPBUILD Group <onboarding@resend.dev>';
+    const result = await resendObj.client.emails.send({
       from: params.from || defaultFrom,
       to: Array.isArray(params.to) ? params.to : [params.to],
       replyTo: params.replyTo,
@@ -871,23 +941,76 @@ function getStoredSiteContent(): any | null {
 }
 
 // 1. Check Resend Configuration Status
-app.get('/api/email/status', (req, res) => {
-  const apiKey = process.env.RESEND_API_KEY;
-  const fromEmail = process.env.RESEND_FROM_EMAIL || 'TOPBUILD Group <onboarding@resend.dev>';
-  const isConfigured = Boolean(apiKey && apiKey.trim() !== '');
+app.get('/api/email/status', async (req, res) => {
+  const config = await getResolvedResendConfig();
+  const isConfigured = Boolean(config && config.apiKey && config.apiKey.trim() !== '');
 
+  const fromEmail = config?.fromEmail || 'TOPBUILD Group <onboarding@resend.dev>';
   const siteContent = getStoredSiteContent();
   const adminEmail = siteContent?.emailTemplates?.adminRecipientEmail || 'info@topbuildgroup.ca';
+  const maskedKey = config?.apiKey ? `${config.apiKey.slice(0, 5)}...${config.apiKey.slice(-4)}` : null;
 
   return res.json({
     configured: isConfigured,
     fromEmail,
     recipientEmail: adminEmail,
     hasApiKey: isConfigured,
+    maskedApiKey: maskedKey,
     message: isConfigured
       ? 'Resend API is active and ready to deliver real emails.'
       : 'RESEND_API_KEY is missing in settings. System will log inquiries and provide instant in-app alerts.'
   });
+});
+
+// Save & Sync Resend Email Credentials
+app.post('/api/email/save-credentials', async (req, res) => {
+  try {
+    const { apiKey, fromEmail } = req.body;
+    if (!apiKey || apiKey.trim() === '') {
+      return res.status(400).json({ error: 'Resend API Key (re_...)를 입력해주세요.' });
+    }
+
+    const cleanKey = apiKey.trim();
+    const cleanFrom = (fromEmail?.trim() || 'TOPBUILD Group <onboarding@resend.dev>');
+
+    const creds = {
+      apiKey: cleanKey,
+      fromEmail: cleanFrom
+    };
+
+    fs.writeFileSync(RESEND_CREDENTIALS_FILE, JSON.stringify(creds, null, 2), 'utf-8');
+
+    // Reset client
+    resendClient = new Resend(cleanKey);
+    currentClientKey = cleanKey;
+
+    let testPassed = true;
+    let testMessage = 'Resend API 키가 영구 저장되고 클라우드에 즉시 연결되었습니다.';
+
+    // Try a test call to verify the API key
+    try {
+      const apiRes = await resendClient.apiKeys.list();
+      if (apiRes.error) {
+        testPassed = false;
+        testMessage = `API 키 저장 완료 (검증 메시지: ${apiRes.error.message})`;
+      } else {
+        testMessage = 'Resend API 키가 유효하게 인증되었으며, 실시간 이메일 발송이 즉시 활성화되었습니다.';
+      }
+    } catch (testErr: any) {
+      console.warn('Resend key list test note:', testErr.message);
+    }
+
+    return res.json({
+      success: true,
+      testPassed,
+      message: testMessage,
+      fromEmail: cleanFrom,
+      maskedApiKey: `${cleanKey.slice(0, 5)}...${cleanKey.slice(-4)}`
+    });
+  } catch (err: any) {
+    console.error('Error saving Resend credentials:', err);
+    return res.status(500).json({ error: err.message || 'Failed to save Resend credentials' });
+  }
 });
 
 // 2. Submit Commercial Inquiry with Real Resend Email Dispatch + Auto-Confirmation

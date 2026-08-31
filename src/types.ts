@@ -169,6 +169,8 @@ export interface EmailTemplateSettings {
   footerText: string;
   adminNotificationSubjectPrefix: string;
   adminRecipientEmail: string;
+  resendApiKey?: string;
+  resendFromEmail?: string;
 }
 
 export interface ProjectsCopy {

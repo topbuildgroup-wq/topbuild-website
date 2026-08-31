@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+.r2_credentials.json
+.resend_credentials.json
+.site_content_store.json
