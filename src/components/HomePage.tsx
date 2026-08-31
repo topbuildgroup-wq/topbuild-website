@@ -9,6 +9,14 @@ import {
   Building2, 
   Hammer, 
   ClipboardCheck,
+  Wrench,
+  Paintbrush,
+  Ruler,
+  ShieldCheck,
+  Layers,
+  Factory,
+  Store,
+  Briefcase,
   Phone, 
   Mail, 
   MapPin
@@ -40,6 +48,22 @@ export const HomePage: React.FC<HomePageProps> = ({
         return <Building2 className="w-7 h-7 text-[#F26B21]" />;
       case 'Hammer':
         return <Hammer className="w-7 h-7 text-[#F26B21]" />;
+      case 'Wrench':
+        return <Wrench className="w-7 h-7 text-[#F26B21]" />;
+      case 'Paintbrush':
+        return <Paintbrush className="w-7 h-7 text-[#F26B21]" />;
+      case 'Ruler':
+        return <Ruler className="w-7 h-7 text-[#F26B21]" />;
+      case 'ShieldCheck':
+        return <ShieldCheck className="w-7 h-7 text-[#F26B21]" />;
+      case 'Layers':
+        return <Layers className="w-7 h-7 text-[#F26B21]" />;
+      case 'Factory':
+        return <Factory className="w-7 h-7 text-[#F26B21]" />;
+      case 'Store':
+        return <Store className="w-7 h-7 text-[#F26B21]" />;
+      case 'Briefcase':
+        return <Briefcase className="w-7 h-7 text-[#F26B21]" />;
       case 'ClipboardCheck':
       default:
         return <ClipboardCheck className="w-7 h-7 text-[#F26B21]" />;
@@ -128,21 +152,26 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-8">
             <span className="text-[#F26B21] text-xs font-bold uppercase tracking-wider block mb-1">
-              Capabilities
+              {homeCopy.servicesEyebrow || 'Capabilities'}
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#111111]">
               {homeCopy.servicesTitle || 'Commercial Construction Services'}
             </h2>
             <p className="text-sm sm:text-base text-neutral-600 mt-2 leading-relaxed">
-              {homeCopy.servicesSubtitle || 'Turnkey construction delivery across Calgary—combining engineering precision, skilled trade coordination, and proactive project management.'}
+              {homeCopy.servicesSubtitle || 'Commercial renovations and tenant improvements delivered with quality workmanship, reliable coordination, and attention to detail.'}
             </p>
           </div>
 
           {/* 4 Core Pillars Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {services.map((service) => (
+            {(homeCopy.homeServiceCards && homeCopy.homeServiceCards.length > 0 ? homeCopy.homeServiceCards : services.map(s => ({
+              id: s.id,
+              title: s.title,
+              description: s.shortDescription,
+              icon: s.icon
+            }))).map((card, idx) => (
               <div
-                key={service.id}
+                key={card.id || `home-service-card-${idx}`}
                 onClick={() => {
                   onNavigate('services');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -151,20 +180,20 @@ export const HomePage: React.FC<HomePageProps> = ({
               >
                 <div className="space-y-3">
                   <div className="w-9 h-9 rounded-sm bg-neutral-50 border border-neutral-200 flex items-center justify-center group-hover:bg-[#111111] group-hover:border-[#111111] transition-colors">
-                    {getServiceIcon(service.icon)}
+                    {getServiceIcon(card.icon)}
                   </div>
                   <div>
                     <h3 className="text-base font-bold text-[#111111] group-hover:text-[#F26B21] transition-colors">
-                      {service.title}
+                      {card.title}
                     </h3>
                     <p className="text-xs text-neutral-600 mt-1.5 leading-relaxed">
-                      {service.shortDescription}
+                      {card.description}
                     </p>
                   </div>
                 </div>
 
                 <div className="pt-4 border-t border-neutral-100 flex items-center gap-1 text-xs font-semibold text-neutral-500 group-hover:text-[#111111]">
-                  <span>Learn More</span>
+                  <span>{homeCopy.servicesCardCtaText || 'Learn More'}</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                 </div>
               </div>

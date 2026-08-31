@@ -73,14 +73,24 @@ export interface CompanyDetails {
   headerCtaLink?: NavPage;
 }
 
+export interface HomeServiceCard {
+  id?: string;
+  title: string;
+  description: string;
+  icon?: string;
+}
+
 export interface HomeCopy {
   heroHeadline: string;
   heroSubheadline: string;
   heroCtaText: string;
   featuredProjectsTitle: string;
   featuredProjectsSubtitle: string;
+  servicesEyebrow?: string;
   servicesTitle: string;
   servicesSubtitle: string;
+  servicesCardCtaText?: string;
+  homeServiceCards?: HomeServiceCard[];
   industriesTitle: string;
   industriesSubtitle: string;
   aboutPreviewEyebrow?: string;

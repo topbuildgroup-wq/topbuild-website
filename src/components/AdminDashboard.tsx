@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSiteContent, INITIAL_CMS_NAV_ITEMS } from '../context/SiteContentContext';
+import { useSiteContent, INITIAL_CMS_NAV_ITEMS, INITIAL_SERVICES } from '../context/SiteContentContext';
 import { NavPage, Project, HeroSlide, ServiceItem, IndustryItem, CmsNavItem } from '../types';
 import { CloudflareImageUploader } from './CloudflareImageUploader';
 import { TopBuildLogo } from './TopBuildLogo';
@@ -31,6 +31,13 @@ import {
   Facebook, 
   ShieldCheck, 
   HardHat, 
+  Hammer,
+  ClipboardCheck,
+  Wrench,
+  Paintbrush,
+  Ruler,
+  Factory,
+  Store,
   Eye, 
   Copy, 
   Github, 
@@ -1116,7 +1123,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                   {/* Section Titles */}
                   <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-sm space-y-3">
                     <span className="text-xs font-bold text-neutral-900 block">2. 주요 섹션 제목 (Main Section Titles)</span>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                       <div>
                         <label className="text-[11px] font-medium text-neutral-700 block mb-1">프로젝트 포트폴리오 섹션 제목</label>
                         <input
@@ -1131,7 +1138,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                       </div>
 
                       <div>
-                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">서비스 섹션 제목</label>
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">서비스 상단 카테고리 태그 (Eyebrow)</label>
+                        <input
+                          type="text"
+                          value={content.homeCopy.servicesEyebrow ?? 'CAPABILITIES'}
+                          onChange={(e) => {
+                            updateHomeCopy({ servicesEyebrow: e.target.value });
+                            triggerSaveNotification();
+                          }}
+                          placeholder="CAPABILITIES"
+                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">서비스 섹션 메인 제목 (Title)</label>
                         <input
                           type="text"
                           value={content.homeCopy.servicesTitle || 'Commercial Construction Services'}
@@ -1142,11 +1163,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                           className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
                         />
                       </div>
-                      <div>
-                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">서비스 섹션 부제목</label>
+
+                      <div className="sm:col-span-2">
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">서비스 섹션 부제목 및 설명 (Subtitle)</label>
                         <input
                           type="text"
-                          value={content.homeCopy.servicesSubtitle || 'Turnkey construction delivery across Calgary—combining engineering precision, skilled trade coordination, and proactive project management.'}
+                          value={content.homeCopy.servicesSubtitle || 'Commercial renovations and tenant improvements delivered with quality workmanship, reliable coordination, and attention to detail.'}
                           onChange={(e) => {
                             updateHomeCopy({ servicesSubtitle: e.target.value });
                             triggerSaveNotification();
@@ -1154,6 +1176,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                           className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
                         />
                       </div>
+
+                      <div>
+                        <label className="text-[11px] font-medium text-neutral-700 block mb-1">서비스 카드 버튼 문구 (CTA)</label>
+                        <input
+                          type="text"
+                          value={content.homeCopy.servicesCardCtaText ?? 'Learn More'}
+                          onChange={(e) => {
+                            updateHomeCopy({ servicesCardCtaText: e.target.value });
+                            triggerSaveNotification();
+                          }}
+                          placeholder="Learn More"
+                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                        />
+                      </div>
+
                       <div>
                         <label className="text-[11px] font-medium text-neutral-700 block mb-1">산업 분야 섹션 제목</label>
                         <input
@@ -1181,10 +1218,291 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                     </div>
                   </div>
 
+                  {/* Dedicated Home Service Cards Section */}
+                  <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-neutral-200 pb-3 gap-2">
+                      <div>
+                        <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-[#F26B21]" />
+                          3. 메인 화면 4대 핵심 서비스 카드 문구 및 설명 개별 편집 (Home Service Cards)
+                        </span>
+                        <p className="text-[11px] text-neutral-500 mt-0.5">
+                          홈페이지 메인 화면에 노출되는 4개 서비스 카드(General Contracting, Tenant Improvements, Commercial Renovations, Project Management)의 제목, 설명문, 아이콘을 서비스 상세 페이지와 독립적으로 직접 수정할 수 있습니다.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const currentCards = content.homeCopy.homeServiceCards && content.homeCopy.homeServiceCards.length > 0
+                              ? [...content.homeCopy.homeServiceCards]
+                              : [
+                                  {
+                                    id: 'general-contracting',
+                                    title: 'General Contracting',
+                                    description: 'End-to-end commercial construction delivered with quality, accountability, and attention to detail.',
+                                    icon: 'HardHat',
+                                  },
+                                  {
+                                    id: 'tenant-improvements',
+                                    title: 'Tenant Improvements',
+                                    description: 'Transforming commercial interiors into functional, modern spaces with minimal disruption.',
+                                    icon: 'Building2',
+                                  },
+                                  {
+                                    id: 'commercial-renovations',
+                                    title: 'Commercial Renovations',
+                                    description: 'Revitalizing commercial properties through thoughtful renovations and quality craftsmanship.',
+                                    icon: 'Hammer',
+                                  },
+                                  {
+                                    id: 'project-management',
+                                    title: 'Project Management',
+                                    description: 'Keeping projects organized, on schedule, and on budget through every phase of construction.',
+                                    icon: 'ClipboardCheck',
+                                  },
+                                ];
+                            const newCard = {
+                              id: `card-${Date.now()}`,
+                              title: 'New Service Card',
+                              description: 'Dedicated commercial construction services delivered with quality workmanship and accountability.',
+                              icon: 'HardHat',
+                            };
+                            updateHomeCopy({ homeServiceCards: [...currentCards, newCard] });
+                            triggerSaveNotification('메인 화면 서비스 카드가 추가되었습니다.');
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-white bg-[#F26B21] hover:bg-[#d95a16] rounded-sm transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                          카드 추가
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm('메인 화면 4대 서비스 카드를 기본 문구로 복원하시겠습니까?')) {
+                              updateHomeCopy({
+                                homeServiceCards: [
+                                  {
+                                    id: 'general-contracting',
+                                    title: 'General Contracting',
+                                    description: 'End-to-end commercial construction delivered with quality, accountability, and attention to detail.',
+                                    icon: 'HardHat',
+                                  },
+                                  {
+                                    id: 'tenant-improvements',
+                                    title: 'Tenant Improvements',
+                                    description: 'Transforming commercial interiors into functional, modern spaces with minimal disruption.',
+                                    icon: 'Building2',
+                                  },
+                                  {
+                                    id: 'commercial-renovations',
+                                    title: 'Commercial Renovations',
+                                    description: 'Revitalizing commercial properties through thoughtful renovations and quality craftsmanship.',
+                                    icon: 'Hammer',
+                                  },
+                                  {
+                                    id: 'project-management',
+                                    title: 'Project Management',
+                                    description: 'Keeping projects organized, on schedule, and on budget through every phase of construction.',
+                                    icon: 'ClipboardCheck',
+                                  },
+                                ]
+                              });
+                              triggerSaveNotification('메인 화면 카드 문구가 기본값으로 복원되었습니다.');
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-neutral-600 bg-white border border-neutral-200 hover:bg-neutral-100 rounded-sm transition-colors cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          기본 문구 복원
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Cards Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {((content.homeCopy.homeServiceCards && content.homeCopy.homeServiceCards.length > 0)
+                        ? content.homeCopy.homeServiceCards
+                        : [
+                            {
+                              id: 'general-contracting',
+                              title: 'General Contracting',
+                              description: 'End-to-end commercial construction delivered with quality, accountability, and attention to detail.',
+                              icon: 'HardHat',
+                            },
+                            {
+                              id: 'tenant-improvements',
+                              title: 'Tenant Improvements',
+                              description: 'Transforming commercial interiors into functional, modern spaces with minimal disruption.',
+                              icon: 'Building2',
+                            },
+                            {
+                              id: 'commercial-renovations',
+                              title: 'Commercial Renovations',
+                              description: 'Revitalizing commercial properties through thoughtful renovations and quality craftsmanship.',
+                              icon: 'Hammer',
+                            },
+                            {
+                              id: 'project-management',
+                              title: 'Project Management',
+                              description: 'Keeping projects organized, on schedule, and on budget through every phase of construction.',
+                              icon: 'ClipboardCheck',
+                            },
+                          ]
+                      ).map((card, idx, arr) => {
+                        const availableIcons = [
+                          { id: 'HardHat', label: 'HardHat (안전모)' },
+                          { id: 'Building2', label: 'Building2 (빌딩)' },
+                          { id: 'Hammer', label: 'Hammer (망치)' },
+                          { id: 'ClipboardCheck', label: 'ClipboardCheck (체크보드)' },
+                          { id: 'Wrench', label: 'Wrench (렌치)' },
+                          { id: 'Paintbrush', label: 'Paintbrush (페인트)' },
+                          { id: 'Ruler', label: 'Ruler (자)' },
+                          { id: 'ShieldCheck', label: 'ShieldCheck (방패)' },
+                          { id: 'Layers', label: 'Layers (레이어)' },
+                          { id: 'Factory', label: 'Factory (공장)' },
+                          { id: 'Store', label: 'Store (상가)' },
+                          { id: 'Briefcase', label: 'Briefcase (서류가방)' },
+                        ];
+
+                        return (
+                          <div key={card.id || idx} className="p-4 bg-white border border-neutral-200 rounded-sm space-y-3 relative hover:border-[#F26B21]/50 transition-colors">
+                            <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
+                              <div className="flex items-center gap-2">
+                                <span className="w-5 h-5 rounded-full bg-[#F26B21] text-white text-[11px] font-bold flex items-center justify-center">
+                                  {idx + 1}
+                                </span>
+                                <span className="text-xs font-bold text-neutral-900">
+                                  {card.title || `Card ${idx + 1}`}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => {
+                                    if (idx === 0) return;
+                                    const next = [...arr];
+                                    const temp = next[idx - 1];
+                                    next[idx - 1] = next[idx];
+                                    next[idx] = temp;
+                                    updateHomeCopy({ homeServiceCards: next });
+                                    triggerSaveNotification();
+                                  }}
+                                  className="p-1 text-neutral-400 hover:text-neutral-900 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-neutral-100 rounded-sm"
+                                  title="위로 이동"
+                                >
+                                  <ArrowUp className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === arr.length - 1}
+                                  onClick={() => {
+                                    if (idx === arr.length - 1) return;
+                                    const next = [...arr];
+                                    const temp = next[idx + 1];
+                                    next[idx + 1] = next[idx];
+                                    next[idx] = temp;
+                                    updateHomeCopy({ homeServiceCards: next });
+                                    triggerSaveNotification();
+                                  }}
+                                  className="p-1 text-neutral-400 hover:text-neutral-900 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-neutral-100 rounded-sm"
+                                  title="아래로 이동"
+                                >
+                                  <ArrowDown className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (arr.length <= 1) {
+                                      alert('최소 1개 이상의 서비스 카드가 유지되어야 합니다.');
+                                      return;
+                                    }
+                                    if (window.confirm(`'${card.title}' 카드를 삭제하시겠습니까?`)) {
+                                      const next = arr.filter((_, i) => i !== idx);
+                                      updateHomeCopy({ homeServiceCards: next });
+                                      triggerSaveNotification('카드가 삭제되었습니다.');
+                                    }
+                                  }}
+                                  className="p-1 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-sm"
+                                  title="카드 삭제"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="text-[11px] font-bold text-neutral-700 block mb-1">
+                                  카드 제목 (Card Title)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={card.title}
+                                  onChange={(e) => {
+                                    const next = [...arr];
+                                    next[idx] = { ...next[idx], title: e.target.value };
+                                    updateHomeCopy({ homeServiceCards: next });
+                                    triggerSaveNotification();
+                                  }}
+                                  placeholder="e.g. General Contracting"
+                                  className="w-full text-xs bg-neutral-50 border border-neutral-200 rounded-sm px-3 py-2 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#F26B21]"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="text-[11px] font-bold text-neutral-700 block mb-1">
+                                  아이콘 (Card Icon)
+                                </label>
+                                <select
+                                  value={card.icon || 'HardHat'}
+                                  onChange={(e) => {
+                                    const next = [...arr];
+                                    next[idx] = { ...next[idx], icon: e.target.value };
+                                    updateHomeCopy({ homeServiceCards: next });
+                                    triggerSaveNotification();
+                                  }}
+                                  className="w-full text-xs bg-neutral-50 border border-neutral-200 rounded-sm px-3 py-2 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#F26B21]"
+                                >
+                                  {availableIcons.map((ic) => (
+                                    <option key={ic.id} value={ic.id}>
+                                      {ic.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="text-[11px] font-bold text-neutral-700 block mb-1">
+                                메인화면 카드 설명 문구 (Card Description)
+                              </label>
+                              <textarea
+                                rows={2}
+                                value={card.description}
+                                onChange={(e) => {
+                                  const next = [...arr];
+                                  next[idx] = { ...next[idx], description: e.target.value };
+                                  updateHomeCopy({ homeServiceCards: next });
+                                  triggerSaveNotification();
+                                }}
+                                placeholder="메인 화면 카드에 표시되는 설명 문구입니다."
+                                className="w-full text-xs bg-neutral-50 border border-neutral-200 rounded-sm px-3 py-2 text-neutral-900 focus:bg-white focus:outline-none focus:border-[#F26B21]"
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {/* About Preview on Homepage */}
                   <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-neutral-900 block">3. 홈 화면 내 회사 소개 미리보기 (About TopBuild Construction Section)</span>
+                      <span className="text-xs font-bold text-neutral-900 block">4. 홈 화면 내 회사 소개 미리보기 (About TopBuild Construction Section)</span>
                       <span className="text-[11px] text-neutral-500">메인 화면 회사 소개 및 대표 이미지 설정</span>
                     </div>
                     
@@ -1284,7 +1602,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
                   {/* Contact CTA Section */}
                   <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-sm space-y-3">
-                    <span className="text-xs font-bold text-neutral-900 block">4. 홈 화면 하단 상담 및 견적 신청 배너 (Contact CTA Section)</span>
+                    <span className="text-xs font-bold text-neutral-900 block">5. 홈 화면 하단 상담 및 견적 신청 배너 (Contact CTA Section)</span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="text-[11px] font-medium text-neutral-700 block mb-1">CTA 배너 타이틀</label>
@@ -2222,11 +2540,58 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
             {/* TAB 4: COMMERCIAL SERVICES */}
             {activeTab === 'services' && (
               <div className="bg-white border border-neutral-200 rounded-sm p-6 sm:p-8 space-y-6 shadow-xs">
-                <div className="border-b border-neutral-200 pb-4">
-                  <h2 className="text-xl font-bold text-[#111111]">Commercial Services Management</h2>
-                  <p className="text-xs text-neutral-500 mt-0.5">
-                    Edit the 4 core service pillars: General Contracting, Tenant Improvements, Commercial Renovations, and Project Management.
-                  </p>
+                <div className="border-b border-neutral-200 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl font-bold text-[#111111] flex items-center gap-2">
+                      <span>Commercial Services Management</span>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-orange-100 text-[#F26B21] font-semibold">
+                        {content.services.length} Services
+                      </span>
+                    </h2>
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      홈페이지의 핵심 4대 서비스 카드 및 서비스 상세 페이지의 모든 문구, 순서, 아이콘, 이미지를 자유롭게 수정하고 추가/삭제할 수 있습니다.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newId = `service-${Date.now()}`;
+                        const newService: ServiceItem = {
+                          id: newId,
+                          title: 'New Commercial Service',
+                          shortDescription: 'Comprehensive commercial construction solutions tailored to client specifications and safety standards.',
+                          fullDescription: 'We provide specialized construction execution with dedicated project management, transparent budgeting, and rigorous quality control.',
+                          image: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1600&q=85',
+                          icon: 'HardHat',
+                          benefits: [
+                            'Turnkey site management and safety compliance',
+                            'Transparent line-item budgeting and trade procurement',
+                            'On-time completion and rigorous inspection sign-off'
+                          ]
+                        };
+                        updateServices([...content.services, newService]);
+                        triggerSaveNotification('새로운 서비스 항목이 추가되었습니다 (New service added)');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#F26B21] hover:bg-[#d95a16] rounded-sm transition-colors cursor-pointer shadow-xs"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      새 서비스 추가
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm('기본 4개 서비스(General Contracting, Tenant Improvements, Commercial Renovations, Project Management) 구성으로 복원하시겠습니까?')) {
+                          updateServices(INITIAL_SERVICES);
+                          triggerSaveNotification('기본 서비스 구성으로 복원되었습니다 (Restored defaults)');
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-sm transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      기본값 복원
+                    </button>
+                  </div>
                 </div>
 
                 {/* Shared Page & Section Header Settings */}
@@ -2234,13 +2599,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-[#F26B21]" />
-                      서비스 공통 헤더 설정 (메인 페이지 및 서비스 상세 페이지 연동)
+                      서비스 섹션/페이지 상단 헤더 문구 설정 (홈페이지 & 서비스 상세 페이지 실시간 연동)
                     </span>
-                    <span className="text-[11px] text-[#F26B21] font-semibold">자동 양방향 동기화</span>
+                    <span className="text-[11px] text-[#F26B21] font-semibold">자동 실시간 동기화</span>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                     <div>
-                      <label className="text-[11px] font-medium text-neutral-700 block mb-1">서비스 섹션/페이지 제목</label>
+                      <label className="text-[11px] font-medium text-neutral-700 block mb-1">
+                        상단 카테고리 태그 (Eyebrow)
+                      </label>
+                      <input
+                        type="text"
+                        value={content.homeCopy.servicesEyebrow ?? 'CAPABILITIES'}
+                        onChange={(e) => {
+                          updateHomeCopy({ servicesEyebrow: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        placeholder="CAPABILITIES"
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-[11px] font-medium text-neutral-700 block mb-1">
+                        메인 섹션 제목 (Main Title)
+                      </label>
                       <input
                         type="text"
                         value={content.homeCopy.servicesTitle || 'Commercial Construction Services'}
@@ -2251,11 +2633,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
                       />
                     </div>
-                    <div>
-                      <label className="text-[11px] font-medium text-neutral-700 block mb-1">서비스 섹션/페이지 부제목 및 설명</label>
+                    <div className="sm:col-span-2">
+                      <label className="text-[11px] font-medium text-neutral-700 block mb-1">
+                        부제목 및 설명 문구 (Subtitle & Description)
+                      </label>
                       <input
                         type="text"
-                        value={content.homeCopy.servicesSubtitle || 'Turnkey construction delivery across Calgary—combining engineering precision, skilled trade coordination, and proactive project management.'}
+                        value={content.homeCopy.servicesSubtitle || 'Commercial renovations and tenant improvements delivered with quality workmanship, reliable coordination, and attention to detail.'}
                         onChange={(e) => {
                           updateHomeCopy({ servicesSubtitle: e.target.value });
                           triggerSaveNotification();
@@ -2263,91 +2647,220 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
                       />
                     </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-neutral-700 block mb-1">
+                        카드 바로가기 버튼 텍스트 (Card CTA Button)
+                      </label>
+                      <input
+                        type="text"
+                        value={content.homeCopy.servicesCardCtaText ?? 'Learn More'}
+                        onChange={(e) => {
+                          updateHomeCopy({ servicesCardCtaText: e.target.value });
+                          triggerSaveNotification();
+                        }}
+                        placeholder="Learn More"
+                        className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                      />
+                    </div>
                   </div>
                 </div>
 
+                {/* Service Cards List */}
                 <div className="space-y-6">
-                  {content.services.map((service) => (
-                    <div key={service.id} className="p-5 border border-neutral-200 rounded-sm bg-neutral-50 space-y-4">
-                      <div className="flex items-center justify-between border-b border-neutral-200 pb-2">
-                        <h3 className="text-base font-bold text-[#111111] flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-[#F26B21]" />
-                          {service.title}
-                        </h3>
-                        <span className="text-[11px] font-mono text-neutral-400">ID: {service.id}</span>
-                      </div>
+                  {content.services.map((service, index) => {
+                    const availableIcons = [
+                      { id: 'HardHat', label: 'HardHat (안전모 / 종합건설)' },
+                      { id: 'Building2', label: 'Building2 (빌딩 / 임대인테리어)' },
+                      { id: 'Hammer', label: 'Hammer (망치 / 상업 리노베이션)' },
+                      { id: 'ClipboardCheck', label: 'ClipboardCheck (체크보드 / 프로젝트 관리)' },
+                      { id: 'Wrench', label: 'Wrench (렌치 / 설비 & MEP)' },
+                      { id: 'Paintbrush', label: 'Paintbrush (페인트 / 인테리어 마감)' },
+                      { id: 'Ruler', label: 'Ruler (자 / 설계 & 디자인빌드)' },
+                      { id: 'ShieldCheck', label: 'ShieldCheck (방패 / 안전 & 품질보증)' },
+                      { id: 'Layers', label: 'Layers (레이어 / 복합공사)' },
+                      { id: 'Factory', label: 'Factory (공장 / 산업 & 물류)' },
+                      { id: 'Store', label: 'Store (상가 / 리테일 & 매장)' },
+                      { id: 'Briefcase', label: 'Briefcase (서류가방 / 총괄 매니지먼트)' },
+                    ];
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    return (
+                      <div key={service.id} className="p-5 border border-neutral-200 rounded-sm bg-neutral-50/70 space-y-4 hover:border-neutral-300 transition-colors">
+                        <div className="flex flex-wrap items-center justify-between border-b border-neutral-200 pb-3 gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="w-6 h-6 rounded-full bg-[#F26B21] text-white text-xs font-bold flex items-center justify-center">
+                              {index + 1}
+                            </span>
+                            <h3 className="text-base font-bold text-[#111111]">
+                              {service.title || 'Untitled Service'}
+                            </h3>
+                            <span className="text-[11px] font-mono text-neutral-400 bg-neutral-200/60 px-1.5 py-0.5 rounded-sm">
+                              ID: {service.id}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            {/* Move Up */}
+                            <button
+                              type="button"
+                              disabled={index === 0}
+                              onClick={() => {
+                                if (index === 0) return;
+                                const newServices = [...content.services];
+                                const temp = newServices[index - 1];
+                                newServices[index - 1] = newServices[index];
+                                newServices[index] = temp;
+                                updateServices(newServices);
+                                triggerSaveNotification('서비스 순서가 변경되었습니다 (Order moved up)');
+                              }}
+                              className="p-1.5 text-neutral-500 hover:text-neutral-900 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-neutral-200 rounded-sm transition-colors"
+                              title="위로 이동"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* Move Down */}
+                            <button
+                              type="button"
+                              disabled={index === content.services.length - 1}
+                              onClick={() => {
+                                if (index === content.services.length - 1) return;
+                                const newServices = [...content.services];
+                                const temp = newServices[index + 1];
+                                newServices[index + 1] = newServices[index];
+                                newServices[index] = temp;
+                                updateServices(newServices);
+                                triggerSaveNotification('서비스 순서가 변경되었습니다 (Order moved down)');
+                              }}
+                              className="p-1.5 text-neutral-500 hover:text-neutral-900 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-neutral-200 rounded-sm transition-colors"
+                              title="아래로 이동"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* Delete */}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (content.services.length <= 1) {
+                                  alert('최소 1개 이상의 서비스 항목이 유지되어야 합니다.');
+                                  return;
+                                }
+                                if (window.confirm(`'${service.title}' 서비스 항목을 삭제하시겠습니까?`)) {
+                                  const filtered = content.services.filter((s) => s.id !== service.id);
+                                  updateServices(filtered);
+                                  triggerSaveNotification('서비스 항목이 삭제되었습니다 (Service deleted)');
+                                }
+                              }}
+                              className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-sm transition-colors ml-1"
+                              title="서비스 삭제"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                          <div>
+                            <label className="text-xs font-bold text-neutral-800 block mb-1">
+                              Service Title (서비스명)
+                            </label>
+                            <input
+                              type="text"
+                              value={service.title}
+                              onChange={(e) => {
+                                updateService(service.id, { title: e.target.value });
+                                triggerSaveNotification();
+                              }}
+                              placeholder="e.g. General Contracting"
+                              className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="text-xs font-bold text-neutral-800 block mb-1">
+                              Icon (표시 아이콘)
+                            </label>
+                            <select
+                              value={service.icon || 'HardHat'}
+                              onChange={(e) => {
+                                updateService(service.id, { icon: e.target.value });
+                                triggerSaveNotification('Service icon updated!');
+                              }}
+                              className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                            >
+                              {availableIcons.map((ic) => (
+                                <option key={ic.id} value={ic.id}>
+                                  {ic.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="sm:col-span-2 md:col-span-1">
+                            <CloudflareImageUploader
+                              label="Service Cover Photo (대표 이미지)"
+                              recommendedSize="1200x800 (Service WebP)"
+                              imageType="service"
+                              value={service.image}
+                              onChange={(url) => {
+                                updateService(service.id, { image: url });
+                                triggerSaveNotification('Service photo updated!');
+                              }}
+                            />
+                          </div>
+                        </div>
+
                         <div>
-                          <label className="text-xs font-bold text-neutral-800 block mb-1">Service Title</label>
-                          <input
-                            type="text"
-                            value={service.title}
+                          <label className="text-xs font-bold text-neutral-800 block mb-1">
+                            Short Description (홈페이지 카드 표시 요약 설명 - 1~2문장 권장)
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={service.shortDescription}
                             onChange={(e) => {
-                              updateService(service.id, { title: e.target.value });
+                              updateService(service.id, { shortDescription: e.target.value });
                               triggerSaveNotification();
                             }}
-                            className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900"
+                            placeholder="메인 페이지 4대 서비스 카드에 노출되는 간결한 설명문입니다."
+                            className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
                           />
                         </div>
 
                         <div>
-                          <CloudflareImageUploader
-                            label="Service Cover Photo"
-                            recommendedSize="1200x800 (Service WebP)"
-                            imageType="service"
-                            value={service.image}
-                            onChange={(url) => {
-                              updateService(service.id, { image: url });
-                              triggerSaveNotification('Service photo updated!');
+                          <label className="text-xs font-bold text-neutral-800 block mb-1">
+                            Full Service Description (서비스 상세 페이지 전체 설명)
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={service.fullDescription}
+                            onChange={(e) => {
+                              updateService(service.id, { fullDescription: e.target.value });
+                              triggerSaveNotification();
                             }}
+                            placeholder="Services 페이지에서 상세히 안내되는 전문 설명문입니다."
+                            className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-xs font-bold text-neutral-800 block mb-1">
+                            Key Benefits / Scopes (주요 특징 및 범위 - 줄바꿈으로 구분)
+                          </label>
+                          <textarea
+                            rows={4}
+                            value={service.benefits.join('\n')}
+                            onChange={(e) => {
+                              const lines = e.target.value.split('\n').filter((l) => l.trim().length > 0);
+                              updateService(service.id, { benefits: lines });
+                              triggerSaveNotification();
+                            }}
+                            placeholder="줄바꿈(Enter) 시 개별 체크포인트 항목으로 등록됩니다."
+                            className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 focus:outline-none focus:border-[#F26B21]"
                           />
                         </div>
                       </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-neutral-800 block mb-1">Short Description (Cards)</label>
-                        <textarea
-                          rows={2}
-                          value={service.shortDescription}
-                          onChange={(e) => {
-                            updateService(service.id, { shortDescription: e.target.value });
-                            triggerSaveNotification();
-                          }}
-                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-neutral-800 block mb-1">Full Service Description (Services Page)</label>
-                        <textarea
-                          rows={3}
-                          value={service.fullDescription}
-                          onChange={(e) => {
-                            updateService(service.id, { fullDescription: e.target.value });
-                            triggerSaveNotification();
-                          }}
-                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-neutral-800 block mb-1">
-                          Key Benefits / Bullet Points (One per line)
-                        </label>
-                        <textarea
-                          rows={4}
-                          value={service.benefits.join('\n')}
-                          onChange={(e) => {
-                            const lines = e.target.value.split('\n').filter((l) => l.trim().length > 0);
-                            updateService(service.id, { benefits: lines });
-                            triggerSaveNotification();
-                          }}
-                          className="w-full text-xs bg-white border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900"
-                        />
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}

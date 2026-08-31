@@ -1,7 +1,22 @@
 import React from 'react';
 import { NavPage } from '../types';
 import { useSiteContent } from '../context/SiteContentContext';
-import { CheckCircle2, ArrowRight, HardHat, Building2, Hammer, ClipboardCheck } from 'lucide-react';
+import { 
+  CheckCircle2, 
+  ArrowRight, 
+  HardHat, 
+  Building2, 
+  Hammer, 
+  ClipboardCheck,
+  Wrench,
+  Paintbrush,
+  Ruler,
+  ShieldCheck,
+  Layers,
+  Factory,
+  Store,
+  Briefcase
+} from 'lucide-react';
 
 interface ServicesPageProps {
   onNavigate: (page: NavPage) => void;
@@ -20,6 +35,22 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, onContac
         return <Building2 className="w-8 h-8 text-[#F26B21]" />;
       case 'Hammer':
         return <Hammer className="w-8 h-8 text-[#F26B21]" />;
+      case 'Wrench':
+        return <Wrench className="w-8 h-8 text-[#F26B21]" />;
+      case 'Paintbrush':
+        return <Paintbrush className="w-8 h-8 text-[#F26B21]" />;
+      case 'Ruler':
+        return <Ruler className="w-8 h-8 text-[#F26B21]" />;
+      case 'ShieldCheck':
+        return <ShieldCheck className="w-8 h-8 text-[#F26B21]" />;
+      case 'Layers':
+        return <Layers className="w-8 h-8 text-[#F26B21]" />;
+      case 'Factory':
+        return <Factory className="w-8 h-8 text-[#F26B21]" />;
+      case 'Store':
+        return <Store className="w-8 h-8 text-[#F26B21]" />;
+      case 'Briefcase':
+        return <Briefcase className="w-8 h-8 text-[#F26B21]" />;
       case 'ClipboardCheck':
       default:
         return <ClipboardCheck className="w-8 h-8 text-[#F26B21]" />;
@@ -33,13 +64,13 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ onNavigate, onContac
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-2">
             <span className="text-[#F26B21] text-xs font-bold uppercase tracking-wider block">
-              What We Do
+              {content.homeCopy?.servicesEyebrow || 'Capabilities'}
             </span>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#111111] leading-tight">
               {content.homeCopy?.servicesTitle || 'Commercial Construction Services'}
             </h1>
             <p className="text-base sm:text-lg text-neutral-600 leading-relaxed pt-1">
-              {content.homeCopy?.servicesSubtitle || 'Turnkey construction delivery across Calgary—combining engineering precision, skilled trade coordination, and proactive project management.'}
+              {content.homeCopy?.servicesSubtitle || 'Commercial renovations and tenant improvements delivered with quality workmanship, reliable coordination, and attention to detail.'}
             </p>
           </div>
         </div>

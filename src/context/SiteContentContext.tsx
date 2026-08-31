@@ -30,6 +30,9 @@ import {
 const FIRESTORE_DOC_PATH = 'site_content';
 const FIRESTORE_DOC_ID = 'main';
 
+export const INITIAL_SERVICES: ServiceItem[] = SERVICES_LIST;
+export const INITIAL_INDUSTRIES: IndustryItem[] = INDUSTRIES_LIST;
+
 export const INITIAL_HERO_SLIDES: HeroSlide[] = [
   {
     id: 'beltline-tech-hq',
@@ -79,8 +82,36 @@ export const INITIAL_HOME_COPY: HomeCopy = {
   heroCtaText: 'Explore Projects',
   featuredProjectsTitle: 'Featured Projects',
   featuredProjectsSubtitle: 'Explore our latest commercial tenant buildouts, industrial facilities, and renovations across Calgary and Alberta.',
+  servicesEyebrow: 'CAPABILITIES',
   servicesTitle: 'Commercial Construction Services',
-  servicesSubtitle: 'Turnkey construction delivery across Calgary—combining engineering precision, skilled trade coordination, and proactive project management.',
+  servicesSubtitle: 'Commercial renovations and tenant improvements delivered with quality workmanship, reliable coordination, and attention to detail.',
+  servicesCardCtaText: 'Learn More',
+  homeServiceCards: [
+    {
+      id: 'general-contracting',
+      title: 'General Contracting',
+      description: 'End-to-end commercial construction delivered with quality, accountability, and attention to detail.',
+      icon: 'HardHat',
+    },
+    {
+      id: 'tenant-improvements',
+      title: 'Tenant Improvements',
+      description: 'Transforming commercial interiors into functional, modern spaces with minimal disruption.',
+      icon: 'Building2',
+    },
+    {
+      id: 'commercial-renovations',
+      title: 'Commercial Renovations',
+      description: 'Revitalizing commercial properties through thoughtful renovations and quality craftsmanship.',
+      icon: 'Hammer',
+    },
+    {
+      id: 'project-management',
+      title: 'Project Management',
+      description: 'Keeping projects organized, on schedule, and on budget through every phase of construction.',
+      icon: 'ClipboardCheck',
+    },
+  ],
   industriesTitle: 'Industries We Serve',
   industriesSubtitle: 'Select an industry below to view code standards, mechanical requirements, and commercial execution details.',
   aboutPreviewEyebrow: 'ABOUT TOPBUILD CONSTRUCTION',
