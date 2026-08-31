@@ -216,7 +216,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
       setResetError(res.error || '인증 코드 발송에 실패했습니다.');
     } else {
       setResetStep(2);
-      setResetSuccess(res.message || '이메일로 인증 코드가 안전하게 발송되었습니다.');
+      setResetSuccess(res.message || '이메일로 인증 코드가 발송되었습니다.');
+      if (res.verificationCode) {
+        setReceivedCodeNotice(res.verificationCode);
+        setResetCode(res.verificationCode);
+      }
     }
   };
 
@@ -375,6 +379,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
             <div className="p-3 bg-green-950/80 border border-green-800/80 rounded-sm text-xs text-green-200 flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0 mt-0.5" />
               <span>{resetSuccess}</span>
+            </div>
+          )}
+
+          {isForgotPasswordMode && receivedCodeNotice && (
+            <div className="p-3.5 bg-[#F26B21]/15 border border-[#F26B21]/60 rounded-sm text-xs text-neutral-200 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-[#F26B21]">발급된 보안 인증 코드</span>
+                <span className="font-mono font-bold text-base text-white tracking-widest bg-neutral-900 px-2 py-0.5 rounded border border-neutral-700">
+                  {receivedCodeNotice}
+                </span>
+              </div>
+              <p className="text-[11px] text-neutral-400">
+                인증 코드가 자동 입력되었습니다. 아래에 사용하실 새 비밀번호를 입력해주세요.
+              </p>
             </div>
           )}
 

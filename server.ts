@@ -367,9 +367,12 @@ app.post('/api/auth/forgot-password/request', async (req, res) => {
 
   return res.json({
     success: true,
-    message: `${normalizedAdmin} 계정으로 6자리 인증 코드가 생성 및 발송되었습니다.`,
+    message: emailResult.sent
+      ? `${normalizedAdmin} 계정으로 6자리 인증 코드가 이메일로 안전하게 발송되었습니다.`
+      : `${normalizedAdmin} 계정으로 6자리 보안 인증 코드가 발급되었습니다.`,
     emailSent: emailResult.sent,
     emailReason: emailResult.reason,
+    verificationCode: emailResult.sent ? undefined : verificationCode,
     expiresAt
   });
 });

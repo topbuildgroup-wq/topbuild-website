@@ -2,7 +2,7 @@ import React from 'react';
 import { NavPage } from '../types';
 import { TopBuildLogo } from './TopBuildLogo';
 import { useSiteContent } from '../context/SiteContentContext';
-import { Instagram, Facebook, Phone, Mail, MapPin, Lock } from 'lucide-react';
+import { Instagram, Facebook, Phone, Mail, MapPin } from 'lucide-react';
 
 interface FooterProps {
   onNavigate: (page: NavPage) => void;
@@ -166,15 +166,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <span>•</span>
             <button onClick={() => handleLinkClick('contact')} className="hover:text-neutral-300 cursor-pointer">
               Inquire
-            </button>
-            <span>•</span>
-            <button 
-              onClick={() => handleLinkClick('admin')} 
-              className="inline-flex items-center gap-1 text-neutral-500 hover:text-[#F26B21] transition-colors cursor-pointer"
-              title="Admin Dashboard Portal"
-            >
-              <Lock className="w-3 h-3" />
-              <span>Admin</span>
             </button>
           </div>
         </div>
