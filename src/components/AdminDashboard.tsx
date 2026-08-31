@@ -146,16 +146,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   } | null>(null);
 
   useEffect(() => {
-    fetch('/api/r2/status')
-      .then((res) => res.json())
-      .then((data) => setR2ConfigStatus(data))
-      .catch((err) => console.warn('R2 status fetch error:', err));
+    const checkStatuses = () => {
+      fetch('/api/r2/status')
+        .then((res) => res.json())
+        .then((data) => setR2ConfigStatus(data))
+        .catch((err) => console.warn('R2 status fetch error:', err));
 
-    fetch('/api/email/status')
-      .then((res) => res.json())
-      .then((data) => setEmailConfigStatus(data))
-      .catch((err) => console.warn('Email status fetch error:', err));
-  }, []);
+      fetch('/api/email/status')
+        .then((res) => res.json())
+        .then((data) => setEmailConfigStatus(data))
+        .catch((err) => console.warn('Email status fetch error:', err));
+    };
+
+    checkStatuses();
+    const interval = setInterval(checkStatuses, 10000);
+    return () => clearInterval(interval);
+  }, [activeTab]);
 
   // Admin Authentication Form State
   const [emailInput, setEmailInput] = useState<string>('info@topbuildgroup.ca');
@@ -303,10 +309,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     e.preventDefault();
     setR2CredsFeedback(null);
 
-    if (!r2AccountIdInput.trim() || !r2AccessKeyInput.trim() || !r2SecretKeyInput.trim()) {
+    const cleanAccountId = r2AccountIdInput.trim();
+    const cleanAccessKey = r2AccessKeyInput.trim();
+    const cleanSecretKey = r2SecretKeyInput.trim();
+
+    if (!cleanAccountId || !cleanAccessKey || !cleanSecretKey) {
       setR2CredsFeedback({
         success: false,
         message: 'Account ID, Access Key ID, Secret Key를 모두 입력해주세요.'
+      });
+      return;
+    }
+
+    if (cleanAccountId.includes('@')) {
+      setR2CredsFeedback({
+        success: false,
+        message: '⚠️ Cloudflare Account ID는 이메일 주소(예: gmail)가 아닙니다. Cloudflare 대시보드 우측 하단의 32자리 Account ID(예: 7ddd91a1aa92ed5885b6a13020171cd3)를 입력해주세요. (아래 자동 입력 버튼을 클릭하셔도 됩니다)'
       });
       return;
     }
@@ -317,14 +335,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          accountId: r2AccountIdInput.trim(),
-          accessKeyId: r2AccessKeyInput.trim(),
-          secretAccessKey: r2SecretKeyInput.trim(),
-          bucket: (r2BucketInput.trim() || 'topbuild-media-assets'),
-          publicDomain: (r2DomainInput.trim() || 'https://cdn.topbuildgroup.ca')
+          accountId: cleanAccountId,
+          accessKeyId: cleanAccessKey,
+          secretAccessKey: cleanSecretKey,
+          bucket: (r2BucketInput.trim() || 'topbuild-images'),
+          publicDomain: (r2DomainInput.trim() || 'https://topbuildgroup.ca')
         })
       });
-      const data = await resOk.json();
+
+      const responseText = await resOk.text();
+      let data: any = {};
+      try {
+        data = JSON.parse(responseText);
+      } catch (jsonErr) {
+        data = { error: responseText || '서버에서 응답을 수신하지 못했습니다.' };
+      }
+
       if (resOk.ok && data.success) {
         setR2CredsFeedback({
           success: data.testPassed !== false,
@@ -332,11 +358,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
         });
 
         updateStorageSettings({
-          cloudflareAccountId: r2AccountIdInput.trim(),
-          cloudflareAccessKeyId: r2AccessKeyInput.trim(),
-          cloudflareSecretAccessKey: r2SecretKeyInput.trim(),
-          cloudflareBucketName: r2BucketInput.trim(),
-          cloudflareR2Domain: r2DomainInput.trim(),
+          cloudflareAccountId: cleanAccountId,
+          cloudflareAccessKeyId: cleanAccessKey,
+          cloudflareSecretAccessKey: cleanSecretKey,
+          cloudflareBucketName: (r2BucketInput.trim() || 'topbuild-images'),
+          cloudflareR2Domain: (r2DomainInput.trim() || 'https://topbuildgroup.ca'),
         });
 
         // Trigger firestore sync
@@ -350,7 +376,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
       } else {
         setR2CredsFeedback({
           success: false,
-          message: data.error || '자격증명 저장에 실패했습니다.'
+          message: data.error || data.message || '자격증명 저장에 실패했습니다.'
         });
       }
     } catch (err: any) {
@@ -400,10 +426,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           apiKey: resendApiKeyInput.trim(),
-          fromEmail: (resendFromEmailInput.trim() || 'TOPBUILD Group <onboarding@resend.dev>')
+          fromEmail: (resendFromEmailInput.trim() || 'TOPBUILD Group <info@topbuildgroup.ca>')
         })
       });
-      const data = await resOk.json();
+
+      const responseText = await resOk.text();
+      let data: any = {};
+      try {
+        data = JSON.parse(responseText);
+      } catch (jsonErr) {
+        data = { error: responseText || '서버에서 응답을 수신하지 못했습니다.' };
+      }
+
       if (resOk.ok && data.success) {
         setResendCredsFeedback({
           success: data.testPassed !== false,
@@ -412,21 +446,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
         updateEmailTemplates({
           resendApiKey: resendApiKeyInput.trim(),
-          resendFromEmail: (resendFromEmailInput.trim() || 'TOPBUILD Group <onboarding@resend.dev>')
+          resendFromEmail: (resendFromEmailInput.trim() || 'TOPBUILD Group <info@topbuildgroup.ca>')
         });
 
         // Trigger firestore sync
         saveToFirestore();
 
         // Refresh email status
-        const statusRes = await fetch('/api/email/status');
-        const statusData = await statusRes.json();
-        setEmailConfigStatus(statusData);
+        try {
+          const statusRes = await fetch('/api/email/status');
+          const statusData = await statusRes.json();
+          setEmailConfigStatus(statusData);
+        } catch (e) {}
+
         triggerSaveNotification('Resend 이메일 클라우드 자격증명이 동기화되었습니다.');
       } else {
         setResendCredsFeedback({
           success: false,
-          message: data.error || '자격증명 저장에 실패했습니다.'
+          message: data.error || data.message || '자격증명 저장에 실패했습니다.'
         });
       }
     } catch (err: any) {
@@ -5397,16 +5434,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[11px] font-bold text-neutral-300 block mb-1">
-                          1. Cloudflare Account ID <span className="text-[#F26B21]">*</span>
-                        </label>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[11px] font-bold text-neutral-300">
+                            1. Cloudflare Account ID (32자리 해시) <span className="text-[#F26B21]">*</span>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setR2AccountIdInput('7ddd91a1aa92ed5885b6a13020171cd3')}
+                            className="text-[10px] text-[#F26B21] hover:underline cursor-pointer font-bold"
+                          >
+                            내 Account ID 자동 채우기
+                          </button>
+                        </div>
                         <input
                           type="text"
                           value={r2AccountIdInput}
                           onChange={(e) => setR2AccountIdInput(e.target.value)}
-                          placeholder="예: 7ddda...1cd3 (Cloudflare 대시보드 우측 하단 Account ID)"
+                          placeholder="7ddd91a1aa92ed5885b6a13020171cd3"
                           className="w-full text-xs bg-neutral-800 border border-neutral-700 rounded-sm px-3 py-2 text-white font-mono placeholder-neutral-500 focus:outline-none focus:border-[#F26B21]"
                         />
+                        <span className="text-[10px] text-neutral-400 mt-1 block">
+                          ⚠️ 이메일 주소가 아닙니다. Cloudflare 메인 우측 하단의 32자리 고유 ID입니다.
+                        </span>
                       </div>
 
                       <div>
@@ -5417,9 +5466,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                           type="text"
                           value={r2AccessKeyInput}
                           onChange={(e) => setR2AccessKeyInput(e.target.value)}
-                          placeholder="예: 89456...4561 (R2 API 토큰 생성 시 발급)"
+                          placeholder="예: f2a848e9475a3faaad4660e467d1bc60"
                           className="w-full text-xs bg-neutral-800 border border-neutral-700 rounded-sm px-3 py-2 text-white font-mono placeholder-neutral-500 focus:outline-none focus:border-[#F26B21]"
                         />
+                        <span className="text-[10px] text-neutral-400 mt-1 block">
+                          R2 API 토큰 생성 시 발급된 Access Key ID
+                        </span>
                       </div>
 
                       <div className="sm:col-span-2">

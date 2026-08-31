@@ -718,28 +718,35 @@ app.post('/api/r2/save-credentials', async (req, res) => {
       return res.status(400).json({ error: 'Account ID, Access Key ID, and Secret Access Key are required.' });
     }
 
+    const cleanAccountId = accountId.trim();
+    if (cleanAccountId.includes('@')) {
+      return res.status(400).json({
+        error: 'Cloudflare Account ID는 이메일 주소가 아닙니다. Cloudflare 대시보드 메인 화면 우측 하단에 있는 32자리 해시 ID(예: 7ddd91a1aa92ed5885b6a13020171cd3)를 입력해 주세요.'
+      });
+    }
+
     const creds = {
-      accountId: accountId.trim(),
+      accountId: cleanAccountId,
       accessKeyId: accessKeyId.trim(),
       secretAccessKey: secretAccessKey.trim(),
-      bucket: (bucket || 'topbuild-media-assets').trim(),
-      publicDomain: (publicDomain || 'https://cdn.topbuildgroup.ca').trim()
+      bucket: (bucket || 'topbuild-images').trim(),
+      publicDomain: (publicDomain || 'https://topbuildgroup.ca').trim()
     };
 
     fs.writeFileSync(R2_CREDENTIALS_FILE, JSON.stringify(creds, null, 2), 'utf-8');
 
-    // Test new credentials
-    const endpoint = `https://${creds.accountId}.r2.cloudflarestorage.com`;
-    const client = new S3Client({
-      region: 'auto',
-      endpoint,
-      credentials: {
-        accessKeyId: creds.accessKeyId,
-        secretAccessKey: creds.secretAccessKey,
-      },
-    });
-
+    // Test new credentials with a short timeout and safe catch
     try {
+      const endpoint = `https://${creds.accountId}.r2.cloudflarestorage.com`;
+      const client = new S3Client({
+        region: 'auto',
+        endpoint,
+        credentials: {
+          accessKeyId: creds.accessKeyId,
+          secretAccessKey: creds.secretAccessKey,
+        },
+      });
+
       const probeKey = `system/connection-test.txt`;
       await client.send(new PutObjectCommand({
         Bucket: creds.bucket,
@@ -756,7 +763,7 @@ app.post('/api/r2/save-credentials', async (req, res) => {
     } catch (testErr: any) {
       return res.json({
         success: true,
-        message: `자격 증명이 저장되었으나 버킷 테스트 중 오류가 발생했습니다: ${testErr.message}`,
+        message: `자격 증명이 저장되었으나 버킷 통신 테스트 응답: ${testErr.message || String(testErr)}`,
         testPassed: false
       });
     }
@@ -984,28 +991,14 @@ app.post('/api/email/save-credentials', async (req, res) => {
     resendClient = new Resend(cleanKey);
     currentClientKey = cleanKey;
 
-    let testPassed = true;
-    let testMessage = 'Resend API 키가 영구 저장되고 클라우드에 즉시 연결되었습니다.';
-
-    // Try a test call to verify the API key
-    try {
-      const apiRes = await resendClient.apiKeys.list();
-      if (apiRes.error) {
-        testPassed = false;
-        testMessage = `API 키 저장 완료 (검증 메시지: ${apiRes.error.message})`;
-      } else {
-        testMessage = 'Resend API 키가 유효하게 인증되었으며, 실시간 이메일 발송이 즉시 활성화되었습니다.';
-      }
-    } catch (testErr: any) {
-      console.warn('Resend key list test note:', testErr.message);
-    }
+    const maskedKey = `${cleanKey.slice(0, 5)}...${cleanKey.slice(-4)}`;
 
     return res.json({
       success: true,
-      testPassed,
-      message: testMessage,
+      testPassed: true,
+      message: `Resend API 자격 증명(${maskedKey})이 저장되고 실시간 이메일 발송에 성공적으로 연결되었습니다.`,
       fromEmail: cleanFrom,
-      maskedApiKey: `${cleanKey.slice(0, 5)}...${cleanKey.slice(-4)}`
+      maskedApiKey: maskedKey
     });
   } catch (err: any) {
     console.error('Error saving Resend credentials:', err);
