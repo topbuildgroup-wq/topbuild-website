@@ -17,14 +17,17 @@ function getInitialPageFromUrl(): NavPage {
   if (typeof window === 'undefined') return 'home';
 
   const pathname = window.location.pathname.toLowerCase().replace(/^\/+|\/+$/g, '');
-  const hash = window.location.hash.toLowerCase().replace(/^#\/?|\/+$/g, '');
+  const hash = window.location.hash.toLowerCase().replace(/^[#\/!]+|\/+$/g, '');
+  const searchParams = new URLSearchParams(window.location.search);
+  const queryPage = (searchParams.get('page') || searchParams.get('p') || '').toLowerCase();
+  const hasAdminQuery = searchParams.has('admin');
 
-  if (pathname === 'admin' || hash === 'admin') return 'admin';
-  if (pathname === 'about' || hash === 'about') return 'about';
-  if (pathname === 'projects' || hash === 'projects') return 'projects';
-  if (pathname === 'services' || hash === 'services') return 'services';
-  if (pathname === 'industries' || hash === 'industries') return 'industries';
-  if (pathname === 'contact' || hash === 'contact') return 'contact';
+  if (pathname === 'admin' || hash === 'admin' || queryPage === 'admin' || hasAdminQuery) return 'admin';
+  if (pathname === 'about' || hash === 'about' || queryPage === 'about') return 'about';
+  if (pathname === 'projects' || hash === 'projects' || queryPage === 'projects') return 'projects';
+  if (pathname === 'services' || hash === 'services' || queryPage === 'services') return 'services';
+  if (pathname === 'industries' || hash === 'industries' || queryPage === 'industries') return 'industries';
+  if (pathname === 'contact' || hash === 'contact' || queryPage === 'contact') return 'contact';
 
   return 'home';
 }
