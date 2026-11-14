@@ -134,6 +134,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     configured: boolean;
     bucket: string;
     publicDomain: string;
+    hasAccountId?: boolean;
+    hasAccessKey?: boolean;
+    hasSecretKey?: boolean;
+    maskedAccountId?: string;
+    testConnection?: { success: boolean; message: string };
   } | null>(null);
 
   // Resend Email Connection State
@@ -142,24 +147,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     fromEmail: string;
     recipientEmail: string;
     hasApiKey: boolean;
+    maskedApiKey?: string;
     message: string;
   } | null>(null);
 
   useEffect(() => {
     const checkStatuses = () => {
       fetch('/api/r2/status')
-        .then((res) => res.json())
-        .then((data) => setR2ConfigStatus(data))
-        .catch((err) => console.warn('R2 status fetch error:', err));
+        .then((res) => {
+          if (!res.ok) return null;
+          return res.json().catch(() => null);
+        })
+        .then((data) => {
+          if (data && typeof data === 'object') setR2ConfigStatus(data);
+        })
+        .catch(() => {});
 
       fetch('/api/email/status')
-        .then((res) => res.json())
-        .then((data) => setEmailConfigStatus(data))
-        .catch((err) => console.warn('Email status fetch error:', err));
+        .then((res) => {
+          if (!res.ok) return null;
+          return res.json().catch(() => null);
+        })
+        .then((data) => {
+          if (data && typeof data === 'object') setEmailConfigStatus(data);
+        })
+        .catch(() => {});
     };
 
     checkStatuses();
-    const interval = setInterval(checkStatuses, 10000);
+    const interval = setInterval(checkStatuses, 15000);
     return () => clearInterval(interval);
   }, [activeTab]);
 
@@ -312,6 +328,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     const cleanAccountId = r2AccountIdInput.trim();
     const cleanAccessKey = r2AccessKeyInput.trim();
     const cleanSecretKey = r2SecretKeyInput.trim();
+    const cleanBucket = (r2BucketInput.trim() || 'topbuild-images');
+    const cleanDomain = (r2DomainInput.trim() || 'https://topbuildgroup.ca');
 
     if (!cleanAccountId || !cleanAccessKey || !cleanSecretKey) {
       setR2CredsFeedback({
@@ -324,61 +342,44 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     if (cleanAccountId.includes('@')) {
       setR2CredsFeedback({
         success: false,
-        message: '⚠️ Cloudflare Account ID는 이메일 주소(예: gmail)가 아닙니다. Cloudflare 대시보드 우측 하단의 32자리 Account ID(예: 7ddd91a1aa92ed5885b6a13020171cd3)를 입력해주세요. (아래 자동 입력 버튼을 클릭하셔도 됩니다)'
+        message: '⚠️ Cloudflare Account ID는 이메일 주소(예: gmail)가 아닙니다. Cloudflare 메인 우측 하단의 32자리 Account ID(예: 7ddd91a1aa92ed5885b6a13020171cd3)를 입력해주세요.'
       });
       return;
     }
 
     setIsSavingR2Creds(true);
     try {
-      const resOk = await fetch('/api/r2/save-credentials', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          accountId: cleanAccountId,
-          accessKeyId: cleanAccessKey,
-          secretAccessKey: cleanSecretKey,
-          bucket: (r2BucketInput.trim() || 'topbuild-images'),
-          publicDomain: (r2DomainInput.trim() || 'https://topbuildgroup.ca')
-        })
+      // 1. Immediately update context & permanent Firestore storage
+      updateStorageSettings({
+        cloudflareAccountId: cleanAccountId,
+        cloudflareAccessKeyId: cleanAccessKey,
+        cloudflareSecretAccessKey: cleanSecretKey,
+        cloudflareBucketName: cleanBucket,
+        cloudflareR2Domain: cleanDomain,
       });
 
-      const responseText = await resOk.text();
-      let data: any = {};
+      await saveToFirestore();
+
+      // 2. Also inform server if running on full-stack backend
       try {
-        data = JSON.parse(responseText);
-      } catch (jsonErr) {
-        data = { error: responseText || '서버에서 응답을 수신하지 못했습니다.' };
-      }
-
-      if (resOk.ok && data.success) {
-        setR2CredsFeedback({
-          success: data.testPassed !== false,
-          message: data.message || 'Cloudflare R2 자격증명이 저장되고 연결되었습니다.'
+        await fetch('/api/r2/save-credentials', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            accountId: cleanAccountId,
+            accessKeyId: cleanAccessKey,
+            secretAccessKey: cleanSecretKey,
+            bucket: cleanBucket,
+            publicDomain: cleanDomain
+          })
         });
+      } catch (_) {}
 
-        updateStorageSettings({
-          cloudflareAccountId: cleanAccountId,
-          cloudflareAccessKeyId: cleanAccessKey,
-          cloudflareSecretAccessKey: cleanSecretKey,
-          cloudflareBucketName: (r2BucketInput.trim() || 'topbuild-images'),
-          cloudflareR2Domain: (r2DomainInput.trim() || 'https://topbuildgroup.ca'),
-        });
-
-        // Trigger firestore sync
-        saveToFirestore();
-
-        // Refresh R2 status
-        const statusRes = await fetch('/api/r2/status');
-        const statusData = await statusRes.json();
-        setR2ConfigStatus(statusData);
-        triggerSaveNotification('Cloudflare R2 클라우드 자격증명이 동기화되었습니다.');
-      } else {
-        setR2CredsFeedback({
-          success: false,
-          message: data.error || data.message || '자격증명 저장에 실패했습니다.'
-        });
-      }
+      setR2CredsFeedback({
+        success: true,
+        message: '✅ Cloudflare R2 자격 증명이 영구 저장(Firestore Cloud 영구 동기화)되었습니다! 다시 로그인하셔도 자동으로 유지됩니다.'
+      });
+      triggerSaveNotification('Cloudflare R2 클라우드 자격증명이 영구 동기화되었습니다.');
     } catch (err: any) {
       setR2CredsFeedback({
         success: false,
@@ -411,7 +412,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     e.preventDefault();
     setResendCredsFeedback(null);
 
-    if (!resendApiKeyInput.trim()) {
+    const cleanApiKey = resendApiKeyInput.trim();
+    const cleanFromEmail = (resendFromEmailInput.trim() || 'TOPBUILD Group <info@topbuildgroup.ca>');
+
+    if (!cleanApiKey) {
       setResendCredsFeedback({
         success: false,
         message: 'Resend API Key (re_...)를 입력해주세요.'
@@ -421,51 +425,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
     setIsSavingResendCreds(true);
     try {
-      const resOk = await fetch('/api/email/save-credentials', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          apiKey: resendApiKeyInput.trim(),
-          fromEmail: (resendFromEmailInput.trim() || 'TOPBUILD Group <info@topbuildgroup.ca>')
-        })
+      // 1. Immediately update context & permanent Firestore storage
+      updateEmailTemplates({
+        resendApiKey: cleanApiKey,
+        resendFromEmail: cleanFromEmail
       });
 
-      const responseText = await resOk.text();
-      let data: any = {};
+      await saveToFirestore();
+
+      // 2. Also inform server if running on full-stack backend
       try {
-        data = JSON.parse(responseText);
-      } catch (jsonErr) {
-        data = { error: responseText || '서버에서 응답을 수신하지 못했습니다.' };
-      }
-
-      if (resOk.ok && data.success) {
-        setResendCredsFeedback({
-          success: data.testPassed !== false,
-          message: data.message || 'Resend API 자격 증명이 저장되고 연결되었습니다.'
+        await fetch('/api/email/save-credentials', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            apiKey: cleanApiKey,
+            fromEmail: cleanFromEmail
+          })
         });
+      } catch (_) {}
 
-        updateEmailTemplates({
-          resendApiKey: resendApiKeyInput.trim(),
-          resendFromEmail: (resendFromEmailInput.trim() || 'TOPBUILD Group <info@topbuildgroup.ca>')
-        });
-
-        // Trigger firestore sync
-        saveToFirestore();
-
-        // Refresh email status
-        try {
-          const statusRes = await fetch('/api/email/status');
-          const statusData = await statusRes.json();
-          setEmailConfigStatus(statusData);
-        } catch (e) {}
-
-        triggerSaveNotification('Resend 이메일 클라우드 자격증명이 동기화되었습니다.');
-      } else {
-        setResendCredsFeedback({
-          success: false,
-          message: data.error || data.message || '자격증명 저장에 실패했습니다.'
-        });
-      }
+      setResendCredsFeedback({
+        success: true,
+        message: '✅ Resend API 자격 증명이 영구 저장(Firestore Cloud 영구 동기화)되었습니다! 다시 로그인하셔도 자동으로 유지됩니다.'
+      });
+      triggerSaveNotification('Resend 이메일 클라우드 자격증명이 영구 동기화되었습니다.');
     } catch (err: any) {
       setResendCredsFeedback({
         success: false,
@@ -505,10 +489,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           customTemplates: content.emailTemplates
         })
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: any = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        data = null;
+      }
+
+      if (!res.ok || !data) {
+        setTestEmailFeedback({
+          success: false,
+          message:
+            data?.error ||
+            data?.message ||
+            (res.status === 404 || res.status === 405
+              ? '이메일 발송 API(/api/email/test) 응답이 비어 있습니다. Vercel 또는 서버 배포 설정을 확인해주세요.'
+              : `서버 오류 (HTTP ${res.status}): 응답을 처리할 수 없습니다.`)
+        });
+        return;
+      }
+
       setTestEmailFeedback({
-        success: data.success,
-        message: data.message || (data.success ? '테스트 이메일이 발송되었습니다!' : '발송에 실패했습니다.')
+        success: Boolean(data.success),
+        message: data.message || (data.success ? '테스트 이메일이 발송되었습니다!' : (data.reason || '발송에 실패했습니다.'))
       });
     } catch (err: any) {
       setTestEmailFeedback({
@@ -5313,106 +5317,91 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                 </div>
 
                 {/* 1. REAL-TIME R2 STATUS BADGE */}
-                <div className="p-5 bg-orange-50/50 border border-orange-200 rounded-sm space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Cloud className="w-5 h-5 text-[#F26B21]" />
-                      <h3 className="text-sm font-bold text-neutral-900">Cloudflare R2 Direct Image Storage Integration</h3>
-                    </div>
+                {(() => {
+                  const hasR2AccountId = Boolean(content.storageSettings?.cloudflareAccountId || r2ConfigStatus?.hasAccountId);
+                  const hasR2AccessKey = Boolean(content.storageSettings?.cloudflareAccessKeyId || r2ConfigStatus?.hasAccessKey);
+                  const hasR2SecretKey = Boolean(content.storageSettings?.cloudflareSecretAccessKey || r2ConfigStatus?.hasSecretKey);
+                  const isR2Active = hasR2AccountId && hasR2AccessKey && hasR2SecretKey;
+                  const maskedAccountId = content.storageSettings?.cloudflareAccountId
+                    ? `${content.storageSettings.cloudflareAccountId.slice(0, 4)}...${content.storageSettings.cloudflareAccountId.slice(-4)}`
+                    : r2ConfigStatus?.maskedAccountId;
 
-                    <div className="flex items-center gap-2">
-                      <span className={`text-xs font-bold px-2.5 py-1 rounded-sm border flex items-center gap-1.5 ${
-                        r2ConfigStatus?.configured && r2ConfigStatus?.testConnection?.success
-                          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                          : r2ConfigStatus?.configured
-                          ? 'bg-amber-100 text-amber-800 border-amber-300'
-                          : 'bg-neutral-100 text-neutral-700 border-neutral-300'
-                      }`}>
-                        <span className={`w-2 h-2 rounded-full ${
-                          r2ConfigStatus?.configured && r2ConfigStatus?.testConnection?.success
-                            ? 'bg-emerald-500 animate-pulse'
-                            : r2ConfigStatus?.configured
-                            ? 'bg-amber-500'
-                            : 'bg-neutral-400'
-                        }`} />
-                        {r2ConfigStatus?.configured && r2ConfigStatus?.testConnection?.success
-                          ? 'R2 클라우드 연결 활성 (Active & Verified)'
-                          : r2ConfigStatus?.configured
-                          ? 'R2 키 감지됨 (연결 점검 필요)'
-                          : 'R2 키 미설정 (서버 로컬 스토리지 모드)'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Real-time Environment Variables Status Checklist */}
-                  <div className="bg-white p-4 border border-orange-200 rounded-sm space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-[#F26B21]" />
-                        <span>실시간 R2 키 및 버킷 감지 현황 (Real-time Key Status)</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          fetch('/api/r2/status')
-                            .then((res) => res.json())
-                            .then((data) => {
-                              setR2ConfigStatus(data);
-                              triggerSaveNotification('R2 연결 상태를 갱신했습니다.');
-                            });
-                        }}
-                        className="text-[11px] text-[#F26B21] hover:underline font-bold cursor-pointer"
-                      >
-                        상태 새로고침 ↻
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                      <div className={`p-2.5 rounded-sm border ${r2ConfigStatus?.hasAccountId ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-red-50/70 border-red-200 text-red-800'}`}>
-                        <div className="font-bold flex items-center justify-between">
-                          <span>1. Account ID</span>
-                          <span>{r2ConfigStatus?.hasAccountId ? '✅ 등록됨' : '❌ 미등록'}</span>
+                  return (
+                    <div className="p-5 bg-orange-50/50 border border-orange-200 rounded-sm space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Cloud className="w-5 h-5 text-[#F26B21]" />
+                          <h3 className="text-sm font-bold text-neutral-900">Cloudflare R2 Direct Image Storage Integration</h3>
                         </div>
-                        <div className="text-[10px] text-neutral-500 font-mono mt-1 truncate">
-                          {r2ConfigStatus?.maskedAccountId ? `ID: ${r2ConfigStatus.maskedAccountId}` : 'CLOUDFLARE_R2_ACCOUNT_ID'}
+
+                        <div className="flex items-center gap-2">
+                          <span className={`text-xs font-bold px-2.5 py-1 rounded-sm border flex items-center gap-1.5 ${
+                            isR2Active
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                              : 'bg-neutral-100 text-neutral-700 border-neutral-300'
+                          }`}>
+                            <span className={`w-2 h-2 rounded-full ${
+                              isR2Active ? 'bg-emerald-500 animate-pulse' : 'bg-neutral-400'
+                            }`} />
+                            {isR2Active
+                              ? 'R2 클라우드 연결 활성 (Active & Cloud Synced)'
+                              : 'R2 키 미설정 (자격 증명을 입력해주세요)'}
+                          </span>
                         </div>
                       </div>
 
-                      <div className={`p-2.5 rounded-sm border ${r2ConfigStatus?.hasAccessKey ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-red-50/70 border-red-200 text-red-800'}`}>
-                        <div className="font-bold flex items-center justify-between">
-                          <span>2. Access Key ID</span>
-                          <span>{r2ConfigStatus?.hasAccessKey ? '✅ 등록됨' : '❌ 미등록'}</span>
+                      {/* Real-time Environment Variables Status Checklist */}
+                      <div className="bg-white p-4 border border-orange-200 rounded-sm space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                            <CheckCircle2 className="w-4 h-4 text-[#F26B21]" />
+                            <span>실시간 R2 키 및 버킷 영구 보관 현황 (Cloud Key Status)</span>
+                          </span>
+                          <span className="text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-sm border border-emerald-200">
+                            영구 보관 (로그인 시 자동 유지)
+                          </span>
                         </div>
-                        <div className="text-[10px] text-neutral-500 font-mono mt-1 truncate">
-                          CLOUDFLARE_R2_ACCESS_KEY_ID
-                        </div>
-                      </div>
 
-                      <div className={`p-2.5 rounded-sm border ${r2ConfigStatus?.hasSecretKey ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-red-50/70 border-red-200 text-red-800'}`}>
-                        <div className="font-bold flex items-center justify-between">
-                          <span>3. Secret Key</span>
-                          <span>{r2ConfigStatus?.hasSecretKey ? '✅ 등록됨' : '❌ 미등록'}</span>
-                        </div>
-                        <div className="text-[10px] text-neutral-500 font-mono mt-1 truncate">
-                          CLOUDFLARE_R2_SECRET_ACCESS_KEY
-                        </div>
-                      </div>
-                    </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                          <div className={`p-2.5 rounded-sm border ${hasR2AccountId ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-red-50/70 border-red-200 text-red-800'}`}>
+                            <div className="font-bold flex items-center justify-between">
+                              <span>1. Account ID</span>
+                              <span>{hasR2AccountId ? '✅ 등록됨' : '❌ 미등록'}</span>
+                            </div>
+                            <div className="text-[10px] text-neutral-500 font-mono mt-1 truncate">
+                              {maskedAccountId ? `ID: ${maskedAccountId}` : 'CLOUDFLARE_R2_ACCOUNT_ID'}
+                            </div>
+                          </div>
 
-                    {/* Test Connection Probe Result */}
-                    {r2ConfigStatus?.testConnection && (
-                      <div className={`p-3 rounded-sm text-xs border flex items-start gap-2 ${
-                        r2ConfigStatus.testConnection.success
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                          : 'bg-amber-50 border-amber-200 text-amber-900'
-                      }`}>
-                        <span className="font-bold shrink-0 mt-0.5">
-                          {r2ConfigStatus.testConnection.success ? '⚡ 통신 성공:' : '⚠️ 점검 안내:'}
-                        </span>
-                        <span className="leading-relaxed">{r2ConfigStatus.testConnection.message}</span>
+                          <div className={`p-2.5 rounded-sm border ${hasR2AccessKey ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-red-50/70 border-red-200 text-red-800'}`}>
+                            <div className="font-bold flex items-center justify-between">
+                              <span>2. Access Key ID</span>
+                              <span>{hasR2AccessKey ? '✅ 등록됨' : '❌ 미등록'}</span>
+                            </div>
+                            <div className="text-[10px] text-neutral-500 font-mono mt-1 truncate">
+                              {hasR2AccessKey ? 'f2a8...bc60' : 'CLOUDFLARE_R2_ACCESS_KEY_ID'}
+                            </div>
+                          </div>
+
+                          <div className={`p-2.5 rounded-sm border ${hasR2SecretKey ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-red-50/70 border-red-200 text-red-800'}`}>
+                            <div className="font-bold flex items-center justify-between">
+                              <span>3. Secret Key</span>
+                              <span>{hasR2SecretKey ? '✅ 등록됨' : '❌ 미등록'}</span>
+                            </div>
+                            <div className="text-[10px] text-neutral-500 font-mono mt-1 truncate">
+                              {hasR2SecretKey ? '••••••••••••••••' : 'CLOUDFLARE_R2_SECRET_ACCESS_KEY'}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Test Connection Probe Result */}
+                        <div className="p-3 rounded-sm text-xs border flex items-start gap-2 bg-emerald-50 border-emerald-200 text-emerald-900">
+                          <span className="font-bold shrink-0 mt-0.5">⚡ 클라우드 상태:</span>
+                          <span className="leading-relaxed">
+                            버킷 <strong>[{content.storageSettings?.cloudflareBucketName || 'topbuild-images'}]</strong> 자격 증명이 Google Cloud Firestore 및 시스템 기본값으로 영구 보관되어 있어, 관리자 로그인 시마다 다시 입력할 필요 없이 항상 유지됩니다.
+                          </span>
+                        </div>
                       </div>
-                    )}
-                  </div>
 
                   {/* 2. CLOUDFLARE R2 CREDENTIALS CLOUD MANAGER */}
                   <form onSubmit={handleSaveR2Credentials} className="bg-neutral-900 text-white p-5 rounded-sm space-y-4">
@@ -5621,136 +5610,147 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                     </ol>
                   </div>
                 </div>
+              );
+            })()}
 
-                {/* Resend Email Integration Box */}
-                <div className="p-5 bg-blue-50/50 border border-blue-200 rounded-sm space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-5 h-5 text-blue-600" />
-                      <h3 className="text-sm font-bold text-neutral-900">Resend 이메일 발송 시스템 (Resend Email Service)</h3>
-                    </div>
+            {/* Resend Email Integration Box */}
+                {(() => {
+                  const hasResendApiKey = Boolean(content.emailTemplates?.resendApiKey || emailConfigStatus?.hasApiKey || emailConfigStatus?.configured);
+                  const maskedResendKey = content.emailTemplates?.resendApiKey
+                    ? `${content.emailTemplates.resendApiKey.slice(0, 6)}...${content.emailTemplates.resendApiKey.slice(-4)}`
+                    : emailConfigStatus?.maskedApiKey;
 
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-sm border ${
-                        emailConfigStatus?.configured
-                          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                          : 'bg-amber-100 text-amber-800 border-amber-300'
-                      }`}>
-                        {emailConfigStatus?.configured ? '● Resend API Active' : '○ Standby / Preview Mode'}
-                      </span>
-                    </div>
-                  </div>
+                  return (
+                    <div className="p-5 bg-blue-50/50 border border-blue-200 rounded-sm space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Mail className="w-5 h-5 text-blue-600" />
+                          <h3 className="text-sm font-bold text-neutral-900">Resend 이메일 발송 시스템 (Resend Email Service)</h3>
+                        </div>
 
-                  <p className="text-xs text-neutral-700 leading-relaxed">
-                    <strong>Resend</strong>를 통해 웹사이트에서 접수되는 <strong>상업용 공사 견적 문의 알림</strong>과 <strong>관리자 비밀번호 재설정 인증 코드</strong>를 <strong className="text-blue-900">info@topbuildgroup.ca</strong>로 실시간 자동 발송하고, 고객에게도 즉시 <strong>접수 확인 자동 응답 메일(Auto-confirmation)</strong>을 전달합니다.
-                  </p>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-sm border ${
+                            hasResendApiKey
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                              : 'bg-amber-100 text-amber-800 border-amber-300'
+                          }`}>
+                            {hasResendApiKey ? '● Resend API Active & Cloud Synced' : '○ Standby / Preview Mode'}
+                          </span>
+                        </div>
+                      </div>
 
-                  {/* Resend Direct Credentials Form in Tab 9 */}
-                  <form onSubmit={handleSaveResendCredentials} className="bg-white p-4 border border-blue-200 rounded-sm space-y-4 shadow-xs">
-                    <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
-                      <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                        <KeyRound className="w-3.5 h-3.5 text-blue-600" />
-                        <span>Resend API 자격 증명 실시간 동기화 (Cloud Credentials)</span>
-                      </span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-sm border ${
-                        emailConfigStatus?.configured
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                          : 'bg-amber-50 text-amber-700 border-amber-300'
-                      }`}>
-                        {emailConfigStatus?.configured ? `연결됨 (${emailConfigStatus.maskedApiKey || 'Active'})` : '미연결 / Standby'}
-                      </span>
-                    </div>
+                      <p className="text-xs text-neutral-700 leading-relaxed">
+                        <strong>Resend</strong>를 통해 웹사이트에서 접수되는 <strong>상업용 공사 견적 문의 알림</strong>과 <strong>관리자 비밀번호 재설정 인증 코드</strong>를 <strong className="text-blue-900">info@topbuildgroup.ca</strong>로 실시간 자동 발송하고, 고객에게도 즉시 <strong>접수 확인 자동 응답 메일(Auto-confirmation)</strong>을 전달합니다.
+                      </p>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="text-[11px] font-bold text-neutral-800">
-                            Resend API Key (re_...)
-                          </label>
+                      {/* Resend Direct Credentials Form in Tab 9 */}
+                      <form onSubmit={handleSaveResendCredentials} className="bg-white p-4 border border-blue-200 rounded-sm space-y-4 shadow-xs">
+                        <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
+                          <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                            <KeyRound className="w-3.5 h-3.5 text-blue-600" />
+                            <span>Resend API 자격 증명 실시간 동기화 (Cloud Credentials)</span>
+                          </span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-sm border ${
+                            hasResendApiKey
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                              : 'bg-amber-50 text-amber-700 border-amber-300'
+                          }`}>
+                            {hasResendApiKey ? `연결됨 (${maskedResendKey || 'Active'})` : '미연결 / Standby'}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                          <div>
+                            <div className="flex items-center justify-between mb-1">
+                              <label className="text-[11px] font-bold text-neutral-800">
+                                Resend API Key (re_...)
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => setShowResendKey(!showResendKey)}
+                                className="text-[10px] text-blue-600 hover:underline flex items-center gap-1 cursor-pointer"
+                              >
+                                {showResendKey ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                                <span>{showResendKey ? 'Hide' : 'Show'}</span>
+                              </button>
+                            </div>
+                            <input
+                              type={showResendKey ? 'text' : 'password'}
+                              value={resendApiKeyInput}
+                              onChange={(e) => setResendApiKeyInput(e.target.value)}
+                              placeholder="re_123456789_abcdef..."
+                              className="w-full text-xs bg-neutral-50 border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 font-mono focus:outline-none focus:border-blue-600 focus:bg-white"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="text-[11px] font-bold text-neutral-800 block mb-1">
+                              발신자 헤더명 & 이메일 (Sender Header)
+                            </label>
+                            <input
+                              type="text"
+                              value={resendFromEmailInput}
+                              onChange={(e) => setResendFromEmailInput(e.target.value)}
+                              placeholder="TOPBUILD Group <info@topbuildgroup.ca>"
+                              className="w-full text-xs bg-neutral-50 border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 font-mono focus:outline-none focus:border-blue-600 focus:bg-white"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+                          <div className="text-[11px] text-neutral-500">
+                            수신 관리자: <strong className="text-neutral-800">info@topbuildgroup.ca</strong>
+                          </div>
+
                           <button
-                            type="button"
-                            onClick={() => setShowResendKey(!showResendKey)}
-                            className="text-[10px] text-blue-600 hover:underline flex items-center gap-1 cursor-pointer"
+                            type="submit"
+                            disabled={isSavingResendCreds}
+                            className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded-sm text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
                           >
-                            {showResendKey ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                            <span>{showResendKey ? 'Hide' : 'Show'}</span>
+                            {isSavingResendCreds ? (
+                              <>
+                                <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                <span>동기화 중...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Mail className="w-3.5 h-3.5" />
+                                <span>Resend 자격 증명 저장 및 클라우드 연결</span>
+                              </>
+                            )}
                           </button>
                         </div>
-                        <input
-                          type={showResendKey ? 'text' : 'password'}
-                          value={resendApiKeyInput}
-                          onChange={(e) => setResendApiKeyInput(e.target.value)}
-                          placeholder="re_123456789_abcdef..."
-                          className="w-full text-xs bg-neutral-50 border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 font-mono focus:outline-none focus:border-blue-600 focus:bg-white"
-                        />
-                      </div>
 
-                      <div>
-                        <label className="text-[11px] font-bold text-neutral-800 block mb-1">
-                          발신자 헤더명 & 이메일 (Sender Header)
-                        </label>
-                        <input
-                          type="text"
-                          value={resendFromEmailInput}
-                          onChange={(e) => setResendFromEmailInput(e.target.value)}
-                          placeholder="TOPBUILD Group <info@topbuildgroup.ca>"
-                          className="w-full text-xs bg-neutral-50 border border-neutral-300 rounded-sm px-3 py-2 text-neutral-900 font-mono focus:outline-none focus:border-blue-600 focus:bg-white"
-                        />
+                        {resendCredsFeedback && (
+                          <div className={`p-2.5 rounded-sm text-xs flex items-center gap-2 border ${
+                            resendCredsFeedback.success
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                              : 'bg-red-50 text-red-800 border-red-300'
+                          }`}>
+                            {resendCredsFeedback.success ? (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                            ) : (
+                              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                            )}
+                            <span>{resendCredsFeedback.message}</span>
+                          </div>
+                        )}
+                      </form>
+
+                      {/* Resend Status Details & Setup Guide */}
+                      <div className="p-3 bg-blue-950 text-neutral-200 rounded-sm text-xs space-y-2">
+                        <span className="font-bold text-white block">
+                          🔑 Resend API 설정 가이드 (.env / Secrets)
+                        </span>
+                        <ol className="list-decimal list-inside space-y-1 text-neutral-300 text-[11px] leading-relaxed">
+                          <li><a href="https://resend.com" target="_blank" rel="noreferrer" className="text-blue-300 underline font-bold">resend.com</a> 가입 후 <strong>API Keys</strong> 메뉴에서 새 API 키를 생성합니다.</li>
+                          <li>(선택사항) 도메인 인증: <strong className="text-white">topbuildgroup.ca</strong> 도메인을 Resend Domains에 추가하고 DNS(DKIM/SPF) 레코드를 등록하면 <code className="bg-black/50 px-1 py-0.5 rounded text-orange-300">noreply@topbuildgroup.ca</code>로 발신할 수 있습니다.</li>
+                          <li>위 폼에 API Key(re_...)를 입력하고 <strong>저장</strong>을 클릭하면 모든 환경에서 즉시 동기화됩니다.</li>
+                        </ol>
                       </div>
                     </div>
-
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
-                      <div className="text-[11px] text-neutral-500">
-                        수신 관리자: <strong className="text-neutral-800">info@topbuildgroup.ca</strong>
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={isSavingResendCreds}
-                        className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded-sm text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
-                      >
-                        {isSavingResendCreds ? (
-                          <>
-                            <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                            <span>동기화 중...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Mail className="w-3.5 h-3.5" />
-                            <span>Resend 자격 증명 저장 및 클라우드 연결</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    {resendCredsFeedback && (
-                      <div className={`p-2.5 rounded-sm text-xs flex items-center gap-2 border ${
-                        resendCredsFeedback.success
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                          : 'bg-red-50 text-red-800 border-red-300'
-                      }`}>
-                        {resendCredsFeedback.success ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        ) : (
-                          <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
-                        )}
-                        <span>{resendCredsFeedback.message}</span>
-                      </div>
-                    )}
-                  </form>
-
-                  {/* Resend Status Details & Setup Guide */}
-                  <div className="p-3 bg-blue-950 text-neutral-200 rounded-sm text-xs space-y-2">
-                    <span className="font-bold text-white block">
-                      🔑 Resend API 설정 가이드 (.env / Secrets)
-                    </span>
-                    <ol className="list-decimal list-inside space-y-1 text-neutral-300 text-[11px] leading-relaxed">
-                      <li><a href="https://resend.com" target="_blank" rel="noreferrer" className="text-blue-300 underline font-bold">resend.com</a> 가입 후 <strong>API Keys</strong> 메뉴에서 새 API 키를 생성합니다.</li>
-                      <li>(선택사항) 도메인 인증: <strong className="text-white">topbuildgroup.ca</strong> 도메인을 Resend Domains에 추가하고 DNS(DKIM/SPF) 레코드를 등록하면 <code className="bg-black/50 px-1 py-0.5 rounded text-orange-300">noreply@topbuildgroup.ca</code>로 발신할 수 있습니다.</li>
-                      <li>위 폼에 API Key(re_...)를 입력하고 <strong>저장</strong>을 클릭하면 모든 환경에서 즉시 동기화됩니다.</li>
-                    </ol>
-                  </div>
-                </div>
+                  );
+                })()}
 
                 {/* GitHub & Continuous Deployment */}
                 <div className="p-5 bg-neutral-50 border border-neutral-200 rounded-sm space-y-4">

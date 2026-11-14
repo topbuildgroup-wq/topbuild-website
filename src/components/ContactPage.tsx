@@ -84,12 +84,36 @@ export const ContactPage: React.FC<ContactPageProps> = ({ initialSubject = '' })
       const res = await fetch('/api/inquiries/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify({
+          ...formData,
+          customTemplates: content.emailTemplates
+        })
       });
-      const data = await res.json();
+
+      const rawText = await res.text();
+      let data: any = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        data = null;
+      }
 
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to submit inquiry');
+        throw new Error(
+          data?.error ||
+          data?.message ||
+          (res.status === 404 || res.status === 405
+            ? '이메일 발송 서버(API)가 아직 연결되지 않았습니다. 배포 설정(/api)을 확인하거나 잠시 후 다시 시도해주세요.'
+            : `문의 전송 중 서버 오류가 발생했습니다 (HTTP ${res.status}).`)
+        );
+      }
+
+      if (!data) {
+        throw new Error('서버로부터 올바른 응답을 받지 못했습니다. 잠시 후 다시 시도해주세요.');
+      }
+
+      if (data.emailDelivery && !data.emailDelivery.adminNotified && data.emailDelivery.adminReason) {
+        throw new Error(`이메일 발송 실패: ${data.emailDelivery.adminReason}`);
       }
 
       if (data.emailDelivery) {

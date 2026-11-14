@@ -114,16 +114,27 @@ async function sendNotificationEmail(params: {
   html: string;
   from?: string;
   replyTo?: string;
+  apiKeyOverride?: string;
+  fromOverride?: string;
 }): Promise<{ sent: boolean; messageId?: string; reason?: string }> {
   try {
-    const resendObj = await getResend();
+    let resendObj = await getResend();
+    if ((!resendObj || params.apiKeyOverride) && params.apiKeyOverride && params.apiKeyOverride.trim()) {
+      const overrideKey = params.apiKeyOverride.trim();
+      const overrideFrom = params.fromOverride?.trim() || resendObj?.fromEmail || 'TOPBUILD Group <info@topbuildgroup.ca>';
+      resendObj = {
+        client: new Resend(overrideKey),
+        fromEmail: overrideFrom
+      };
+    }
+
     if (!resendObj) {
       console.log('[RESEND EMAIL NOT CONFIGURED] RESEND_API_KEY is not set. Email body preview:');
       console.log(`[TO: ${params.to}] [SUBJECT: ${params.subject}]`);
       return { sent: false, reason: 'RESEND_API_KEY가 등록되지 않았습니다. 관리자 대시보드에서 Resend API 키를 등록해주세요.' };
     }
 
-    const defaultFrom = resendObj.fromEmail || 'TOPBUILD Group <onboarding@resend.dev>';
+    const defaultFrom = params.fromOverride?.trim() || resendObj.fromEmail || 'TOPBUILD Group <onboarding@resend.dev>';
     const result = await resendObj.client.emails.send({
       from: params.from || defaultFrom,
       to: Array.isArray(params.to) ? params.to : [params.to],
@@ -1009,14 +1020,14 @@ app.post('/api/email/save-credentials', async (req, res) => {
 // 2. Submit Commercial Inquiry with Real Resend Email Dispatch + Auto-Confirmation
 app.post('/api/inquiries/submit', async (req, res) => {
   try {
-    const { name, company, email, phone, projectType, sqFt, message } = req.body;
+    const { name, company, email, phone, projectType, sqFt, message, customTemplates } = req.body;
 
     if (!name || !email || !phone || !message) {
       return res.status(400).json({ error: '필수 항목(성함, 이메일, 연락처, 문의 내용)을 모두 입력해주세요.' });
     }
 
     const siteContent = getStoredSiteContent();
-    const emailTemplates = siteContent?.emailTemplates || {
+    const emailTemplates = {
       autoReplyEnabled: true,
       subject: 'Thank you for contacting TOPBUILD Construction Group',
       headline: 'TOPBUILD CONSTRUCTION GROUP',
@@ -1027,7 +1038,9 @@ app.post('/api/inquiries/submit', async (req, res) => {
       officeLocation: 'Calgary, Alberta, Canada',
       footerText: 'TOPBUILD Construction Group Ltd. • Integrity, Precision & Commercial Excellence',
       adminNotificationSubjectPrefix: '[New Inquiry]',
-      adminRecipientEmail: 'info@topbuildgroup.ca'
+      adminRecipientEmail: 'info@topbuildgroup.ca',
+      ...(siteContent?.emailTemplates || {}),
+      ...(customTemplates || {})
     };
 
     const timestamp = new Date().toISOString();
@@ -1136,7 +1149,9 @@ ${message}
       to: adminRecipient,
       replyTo: email,
       subject: `${subjectPrefix} ${name} - ${projectType || 'Commercial Contracting'} (${company || 'Direct'})`,
-      html: adminNotificationHtml
+      html: adminNotificationHtml,
+      apiKeyOverride: emailTemplates.resendApiKey,
+      fromOverride: emailTemplates.resendFromEmail
     });
 
     // 2. Send Customer Confirmation Auto-reply (if enabled)
@@ -1149,7 +1164,9 @@ ${message}
         to: email,
         replyTo: adminRecipient,
         subject: emailTemplates.subject || 'Thank you for contacting TOPBUILD Construction Group',
-        html: customerConfirmationHtml
+        html: customerConfirmationHtml,
+        apiKeyOverride: emailTemplates.resendApiKey,
+        fromOverride: emailTemplates.resendFromEmail
       });
     }
 
@@ -1232,7 +1249,9 @@ app.post('/api/email/test', async (req, res) => {
     const result = await sendNotificationEmail({
       to: recipient,
       subject: `[TEST] ${t.subject || 'Thank you for contacting TOPBUILD Construction Group'}`,
-      html: testHtml
+      html: testHtml,
+      apiKeyOverride: t.resendApiKey,
+      fromOverride: t.resendFromEmail
     });
 
     return res.json({

@@ -74,12 +74,19 @@ export const CloudflareImageUploader: React.FC<CloudflareImageUploaderProps> = (
         body: formData,
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.details || errorData.error || `Upload failed with HTTP ${response.status}`);
+      const rawText = await response.text();
+      let parsed: any = null;
+      try {
+        parsed = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        parsed = null;
       }
 
-      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(parsed?.details || parsed?.error || `Upload failed with HTTP ${response.status}`);
+      }
+
+      const result = parsed || {};
       if (result.url) {
         onChange(result.url);
         

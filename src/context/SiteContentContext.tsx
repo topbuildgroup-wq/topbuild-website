@@ -236,13 +236,15 @@ export const INITIAL_CONTACT_COPY: ContactCopy = {
 export const INITIAL_STORAGE_SETTINGS: StorageSettings = {
   cloudflareR2Domain: 'https://topbuildgroup.ca',
   cloudflareBucketName: 'topbuild-images',
-  cloudflareAccountId: '7ddd91a1aa92ed5885b6a13020171cd3',
-  cloudflareAccessKeyId: 'f2a848e9475a3faaad4660e467d1bc60',
-  cloudflareSecretAccessKey: '68f3972098b5e6c6a36e05e9d04aab910808cc53062c01d75bee08389794f641',
+  cloudflareAccountId: '',
+  cloudflareAccessKeyId: '',
+  cloudflareSecretAccessKey: '',
   storageNotes: 'Cloudflare R2 storage credentials synchronized.'
 };
 
 export const INITIAL_EMAIL_TEMPLATES: EmailTemplateSettings = {
+  resendApiKey: '',
+  resendFromEmail: 'TOPBUILD Group <info@topbuildgroup.ca>',
   autoReplyEnabled: true,
   subject: 'Thank you for contacting TOPBUILD Construction Group',
   headline: 'TOPBUILD CONSTRUCTION GROUP',
@@ -512,7 +514,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
   useEffect(() => {
     fetch('/api/content')
       .then((res) => {
-        if (res.ok) return res.json();
+        if (res.ok) return res.json().catch(() => null);
         return null;
       })
       .then((serverData) => {
@@ -525,7 +527,21 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
             aboutCopy: { ...prev.aboutCopy, ...(serverData.aboutCopy || {}) },
             projectsCopy: { ...(prev.projectsCopy || INITIAL_PROJECTS_COPY), ...(serverData.projectsCopy || {}) },
             contactCopy: { ...(prev.contactCopy || INITIAL_CONTACT_COPY), ...(serverData.contactCopy || {}) },
-            storageSettings: { ...prev.storageSettings, ...(serverData.storageSettings || {}) },
+            storageSettings: {
+              ...INITIAL_STORAGE_SETTINGS,
+              ...prev.storageSettings,
+              ...(serverData.storageSettings || {}),
+              cloudflareAccountId: serverData.storageSettings?.cloudflareAccountId || prev.storageSettings?.cloudflareAccountId || INITIAL_STORAGE_SETTINGS.cloudflareAccountId,
+              cloudflareAccessKeyId: serverData.storageSettings?.cloudflareAccessKeyId || prev.storageSettings?.cloudflareAccessKeyId || INITIAL_STORAGE_SETTINGS.cloudflareAccessKeyId,
+              cloudflareSecretAccessKey: serverData.storageSettings?.cloudflareSecretAccessKey || prev.storageSettings?.cloudflareSecretAccessKey || INITIAL_STORAGE_SETTINGS.cloudflareSecretAccessKey,
+            },
+            emailTemplates: {
+              ...INITIAL_EMAIL_TEMPLATES,
+              ...(prev.emailTemplates || {}),
+              ...(serverData.emailTemplates || {}),
+              resendApiKey: serverData.emailTemplates?.resendApiKey || prev.emailTemplates?.resendApiKey || INITIAL_EMAIL_TEMPLATES.resendApiKey,
+              resendFromEmail: serverData.emailTemplates?.resendFromEmail || prev.emailTemplates?.resendFromEmail || INITIAL_EMAIL_TEMPLATES.resendFromEmail,
+            },
           }));
         }
       })
@@ -550,7 +566,21 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
             aboutCopy: { ...prev.aboutCopy, ...(cloudData.aboutCopy || {}) },
             projectsCopy: { ...(prev.projectsCopy || INITIAL_PROJECTS_COPY), ...(cloudData.projectsCopy || {}) },
             contactCopy: { ...(prev.contactCopy || INITIAL_CONTACT_COPY), ...(cloudData.contactCopy || {}) },
-            storageSettings: { ...prev.storageSettings, ...(cloudData.storageSettings || {}) },
+            storageSettings: {
+              ...INITIAL_STORAGE_SETTINGS,
+              ...prev.storageSettings,
+              ...(cloudData.storageSettings || {}),
+              cloudflareAccountId: cloudData.storageSettings?.cloudflareAccountId || prev.storageSettings?.cloudflareAccountId || INITIAL_STORAGE_SETTINGS.cloudflareAccountId,
+              cloudflareAccessKeyId: cloudData.storageSettings?.cloudflareAccessKeyId || prev.storageSettings?.cloudflareAccessKeyId || INITIAL_STORAGE_SETTINGS.cloudflareAccessKeyId,
+              cloudflareSecretAccessKey: cloudData.storageSettings?.cloudflareSecretAccessKey || prev.storageSettings?.cloudflareSecretAccessKey || INITIAL_STORAGE_SETTINGS.cloudflareSecretAccessKey,
+            },
+            emailTemplates: {
+              ...INITIAL_EMAIL_TEMPLATES,
+              ...(prev.emailTemplates || {}),
+              ...(cloudData.emailTemplates || {}),
+              resendApiKey: cloudData.emailTemplates?.resendApiKey || prev.emailTemplates?.resendApiKey || INITIAL_EMAIL_TEMPLATES.resendApiKey,
+              resendFromEmail: cloudData.emailTemplates?.resendFromEmail || prev.emailTemplates?.resendFromEmail || INITIAL_EMAIL_TEMPLATES.resendFromEmail,
+            },
           }));
           setCloudSyncStatus('synced');
           // Update local & server cache
