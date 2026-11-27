@@ -33,8 +33,8 @@ export default async function handler(req: any, res: any) {
     // ignore fallback errors
   }
 
-  bucket = bucket || 'topbuild-media-assets';
-  publicDomain = publicDomain || 'https://cdn.topbuildgroup.ca';
+  bucket = bucket || 'topbuild-images';
+  publicDomain = publicDomain || 'https://pub-7f3d7d5fcae84e60a5360a32d7435de9.r2.dev';
 
   const isConfigured = Boolean(accountId && accessKeyId && secretAccessKey);
   let testConnection = { success: false, message: 'R2 환경 변수 또는 클라우드 설정이 입력되지 않았습니다.' };
@@ -76,6 +76,7 @@ export default async function handler(req: any, res: any) {
     hasAccessKey: Boolean(accessKeyId),
     hasSecretKey: Boolean(secretAccessKey),
     maskedAccountId: accountId ? `${accountId.slice(0, 4)}...${accountId.slice(-4)}` : null,
+    maskedAccessKey: accessKeyId ? `${accessKeyId.slice(0, 4)}...${accessKeyId.slice(-4)}` : null,
     testConnection
   });
 }

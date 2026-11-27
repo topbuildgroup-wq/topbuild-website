@@ -4,7 +4,7 @@ import multer from 'multer';
 import crypto from 'crypto';
 import fs from 'fs';
 import sharp from 'sharp';
-import { S3Client, PutObjectCommand, HeadBucketCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, HeadBucketCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { createServer as createViteServer } from 'vite';
 import { Resend } from 'resend';
 import dotenv from 'dotenv';
@@ -709,6 +709,8 @@ app.get('/api/r2/status', async (req, res) => {
     }
   }
 
+  const accessKeyId = config?.accessKeyId || null;
+
   res.json({
     configured: isConfigured,
     bucket,
@@ -717,8 +719,80 @@ app.get('/api/r2/status', async (req, res) => {
     hasAccessKey: Boolean(config?.accessKeyId),
     hasSecretKey: Boolean(config?.secretAccessKey),
     maskedAccountId: accountId ? `${accountId.slice(0, 4)}...${accountId.slice(-4)}` : null,
+    maskedAccessKey: accessKeyId ? `${accessKeyId.slice(0, 4)}...${accessKeyId.slice(-4)}` : null,
     testConnection
   });
+});
+
+const DEFAULT_PUBLIC_R2_BASE = 'https://pub-7f3d7d5fcae84e60a5360a32d7435de9.r2.dev';
+
+function resolveRenderableR2Base(rawDomain: string): string {
+  const clean = (rawDomain || '').trim().replace(/\/+$/, '');
+  if (!clean) return DEFAULT_PUBLIC_R2_BASE;
+  if (
+    clean === 'topbuildgroup.ca' ||
+    clean === 'https://topbuildgroup.ca' ||
+    clean === 'http://topbuildgroup.ca' ||
+    clean === 'https://cdn.topbuildgroup.ca'
+  ) {
+    return DEFAULT_PUBLIC_R2_BASE;
+  }
+  return clean.startsWith('http') ? clean : `https://${clean}`;
+}
+
+app.get('/api/r2/list', async (_req, res) => {
+  const r2 = await getR2Client();
+  if (!r2) {
+    return res.json({
+      success: false,
+      configured: false,
+      bucket: 'topbuild-images',
+      publicDomain: DEFAULT_PUBLIC_R2_BASE,
+      files: [],
+      error: 'Cloudflare R2 자격 증명이 설정되지 않았습니다.'
+    });
+  }
+
+  const baseUrl = resolveRenderableR2Base(r2.publicDomain);
+  try {
+    const listed = await r2.client.send(
+      new ListObjectsV2Command({
+        Bucket: r2.bucket,
+        MaxKeys: 200
+      })
+    );
+
+    const files = (listed.Contents || [])
+      .filter((item) => item.Key && !item.Key.startsWith('system/'))
+      .sort((a, b) => {
+        const ta = a.LastModified ? new Date(a.LastModified).getTime() : 0;
+        const tb = b.LastModified ? new Date(b.LastModified).getTime() : 0;
+        return tb - ta;
+      })
+      .map((item) => ({
+        key: item.Key as string,
+        url: `${baseUrl}/${item.Key}`,
+        size: item.Size || 0,
+        lastModified: item.LastModified ? item.LastModified.toISOString() : null
+      }));
+
+    return res.json({
+      success: true,
+      configured: true,
+      bucket: r2.bucket,
+      publicDomain: baseUrl,
+      files
+    });
+  } catch (err: any) {
+    return res.status(500).json({
+      success: false,
+      configured: true,
+      bucket: r2.bucket,
+      publicDomain: baseUrl,
+      files: [],
+      error: err?.message || 'Failed to list Cloudflare R2 objects'
+    });
+  }
 });
 
 // Save R2 Credentials directly via Admin UI
@@ -913,7 +987,7 @@ app.post('/api/upload', upload.single('file'), async (req, res) => {
 
         await r2.client.send(command);
 
-        const cleanDomain = r2.publicDomain.replace(/\/+$/, '');
+        const cleanDomain = resolveRenderableR2Base(r2.publicDomain);
         finalUrl = `${cleanDomain}/${finalKey}`;
         storageEngine = 'cloudflare_r2';
       } catch (r2Err) {

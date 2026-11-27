@@ -106,6 +106,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   const [saveStatus, setSaveStatus] = useState<string>('');
   const [importJsonText, setImportJsonText] = useState<string>('');
   const [showImportModal, setShowImportModal] = useState<boolean>(false);
+  const [showResetModal, setShowResetModal] = useState<boolean>(false);
+  const [resetConfirmText, setResetConfirmText] = useState<string>('');
   const [showCmsNavModal, setShowCmsNavModal] = useState<boolean>(false);
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
   const [currentAdminPassword, setCurrentAdminPassword] = useState<string>('');
@@ -138,6 +140,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     hasAccessKey?: boolean;
     hasSecretKey?: boolean;
     maskedAccountId?: string;
+    maskedAccessKey?: string;
     testConnection?: { success: boolean; message: string };
   } | null>(null);
 
@@ -151,29 +154,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     message: string;
   } | null>(null);
 
+  const checkStatuses = () => {
+    fetch('/api/r2/status')
+      .then((res) => {
+        if (!res.ok) return null;
+        return res.json().catch(() => null);
+      })
+      .then((data) => {
+        if (data && typeof data === 'object' && typeof data.configured === 'boolean') {
+          setR2ConfigStatus(data);
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/email/status')
+      .then((res) => {
+        if (!res.ok) return null;
+        return res.json().catch(() => null);
+      })
+      .then((data) => {
+        if (data && typeof data === 'object' && typeof data.configured === 'boolean') {
+          setEmailConfigStatus(data);
+        }
+      })
+      .catch(() => {});
+  };
+
   useEffect(() => {
-    const checkStatuses = () => {
-      fetch('/api/r2/status')
-        .then((res) => {
-          if (!res.ok) return null;
-          return res.json().catch(() => null);
-        })
-        .then((data) => {
-          if (data && typeof data === 'object') setR2ConfigStatus(data);
-        })
-        .catch(() => {});
-
-      fetch('/api/email/status')
-        .then((res) => {
-          if (!res.ok) return null;
-          return res.json().catch(() => null);
-        })
-        .then((data) => {
-          if (data && typeof data === 'object') setEmailConfigStatus(data);
-        })
-        .catch(() => {});
-    };
-
     checkStatuses();
     const interval = setInterval(checkStatuses, 15000);
     return () => clearInterval(interval);
@@ -296,7 +303,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   const [r2AccessKeyInput, setR2AccessKeyInput] = useState<string>(content.storageSettings?.cloudflareAccessKeyId || '');
   const [r2SecretKeyInput, setR2SecretKeyInput] = useState<string>(content.storageSettings?.cloudflareSecretAccessKey || '');
   const [r2BucketInput, setR2BucketInput] = useState<string>(content.storageSettings?.cloudflareBucketName || 'topbuild-images');
-  const [r2DomainInput, setR2DomainInput] = useState<string>(content.storageSettings?.cloudflareR2Domain || 'https://topbuildgroup.ca');
+  const [r2DomainInput, setR2DomainInput] = useState<string>(
+    content.storageSettings?.cloudflareR2Domain || 'https://pub-7f3d7d5fcae84e60a5360a32d7435de9.r2.dev'
+  );
   const [isSavingR2Creds, setIsSavingR2Creds] = useState<boolean>(false);
   const [r2CredsFeedback, setR2CredsFeedback] = useState<{ success: boolean; message: string } | null>(null);
   const [showR2Secret, setShowR2Secret] = useState<boolean>(false);
@@ -329,7 +338,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     const cleanAccessKey = r2AccessKeyInput.trim();
     const cleanSecretKey = r2SecretKeyInput.trim();
     const cleanBucket = (r2BucketInput.trim() || 'topbuild-images');
-    const cleanDomain = (r2DomainInput.trim() || 'https://topbuildgroup.ca');
+    const cleanDomain = (r2DomainInput.trim() || 'https://pub-7f3d7d5fcae84e60a5360a32d7435de9.r2.dev');
 
     if (!cleanAccountId || !cleanAccessKey || !cleanSecretKey) {
       setR2CredsFeedback({
@@ -347,18 +356,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
       return;
     }
 
+    if (cleanAccessKey.includes('@')) {
+      setR2CredsFeedback({
+        success: false,
+        message: '⚠️ R2 Access Key ID 칸에 브라우저 자동완성으로 이메일 주소가 들어갔습니다. 이메일을 지우고 Cloudflare R2 API 토큰의 Access Key ID를 입력해주세요.'
+      });
+      return;
+    }
+
     setIsSavingR2Creds(true);
     try {
-      // 1. Immediately update context & permanent Firestore storage
-      updateStorageSettings({
+      const nextStorageSettings = {
+        ...content.storageSettings,
         cloudflareAccountId: cleanAccountId,
         cloudflareAccessKeyId: cleanAccessKey,
         cloudflareSecretAccessKey: cleanSecretKey,
         cloudflareBucketName: cleanBucket,
         cloudflareR2Domain: cleanDomain,
-      });
+      };
 
-      await saveToFirestore();
+      // 1. Immediately update context & permanent Firestore storage with the exact new object
+      updateStorageSettings(nextStorageSettings);
+      await saveToFirestore({
+        ...content,
+        storageSettings: nextStorageSettings,
+        lastUpdated: new Date().toISOString()
+      });
 
       // 2. Also inform server if running on full-stack backend
       try {
@@ -375,6 +398,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
         });
       } catch (_) {}
 
+      checkStatuses();
       setR2CredsFeedback({
         success: true,
         message: '✅ Cloudflare R2 자격 증명이 영구 저장(Firestore Cloud 영구 동기화)되었습니다! 다시 로그인하셔도 자동으로 유지됩니다.'
@@ -425,13 +449,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
     setIsSavingResendCreds(true);
     try {
-      // 1. Immediately update context & permanent Firestore storage
-      updateEmailTemplates({
+      const nextEmailTemplates = {
+        ...content.emailTemplates,
         resendApiKey: cleanApiKey,
         resendFromEmail: cleanFromEmail
-      });
+      };
 
-      await saveToFirestore();
+      // 1. Immediately update context & permanent Firestore storage with exact new object
+      updateEmailTemplates(nextEmailTemplates);
+      await saveToFirestore({
+        ...content,
+        emailTemplates: nextEmailTemplates,
+        lastUpdated: new Date().toISOString()
+      });
 
       // 2. Also inform server if running on full-stack backend
       try {
@@ -445,6 +475,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
         });
       } catch (_) {}
 
+      checkStatuses();
       setResendCredsFeedback({
         success: true,
         message: '✅ Resend API 자격 증명이 영구 저장(Firestore Cloud 영구 동기화)되었습니다! 다시 로그인하셔도 자동으로 유지됩니다.'
@@ -884,10 +915,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
             <button
               onClick={() => {
-                if (confirm('Are you sure you want to reset all content to factory defaults?')) {
-                  resetToDefaults();
-                  triggerSaveNotification('Reset to defaults');
-                }
+                setResetConfirmText('');
+                setShowResetModal(true);
               }}
               className="text-xs font-semibold bg-neutral-900 hover:bg-red-950 text-neutral-400 hover:text-red-300 px-2.5 py-1.5 rounded-sm transition-colors cursor-pointer"
               title="Reset all content to original defaults"
@@ -5325,6 +5354,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                   const maskedAccountId = content.storageSettings?.cloudflareAccountId
                     ? `${content.storageSettings.cloudflareAccountId.slice(0, 4)}...${content.storageSettings.cloudflareAccountId.slice(-4)}`
                     : r2ConfigStatus?.maskedAccountId;
+                  const maskedAccessKey = content.storageSettings?.cloudflareAccessKeyId
+                    ? `${content.storageSettings.cloudflareAccessKeyId.slice(0, 4)}...${content.storageSettings.cloudflareAccessKeyId.slice(-4)}`
+                    : r2ConfigStatus?.maskedAccessKey;
 
                   return (
                     <div className="p-5 bg-orange-50/50 border border-orange-200 rounded-sm space-y-4">
@@ -5379,7 +5411,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                               <span>{hasR2AccessKey ? '✅ 등록됨' : '❌ 미등록'}</span>
                             </div>
                             <div className="text-[10px] text-neutral-500 font-mono mt-1 truncate">
-                              {hasR2AccessKey ? 'f2a8...bc60' : 'CLOUDFLARE_R2_ACCESS_KEY_ID'}
+                              {hasR2AccessKey ? (maskedAccessKey || '••••••••••••') : 'CLOUDFLARE_R2_ACCESS_KEY_ID'}
                             </div>
                           </div>
 
@@ -5395,16 +5427,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         </div>
 
                         {/* Test Connection Probe Result */}
-                        <div className="p-3 rounded-sm text-xs border flex items-start gap-2 bg-emerald-50 border-emerald-200 text-emerald-900">
+                        <div className={`p-3 rounded-sm text-xs border flex items-start gap-2 ${
+                          isR2Active && r2ConfigStatus?.testConnection?.success !== false
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                            : 'bg-amber-50 border-amber-200 text-amber-900'
+                        }`}>
                           <span className="font-bold shrink-0 mt-0.5">⚡ 클라우드 상태:</span>
                           <span className="leading-relaxed">
-                            버킷 <strong>[{content.storageSettings?.cloudflareBucketName || 'topbuild-images'}]</strong> 자격 증명이 Google Cloud Firestore 및 시스템 기본값으로 영구 보관되어 있어, 관리자 로그인 시마다 다시 입력할 필요 없이 항상 유지됩니다.
+                            {isR2Active ? (
+                              r2ConfigStatus?.testConnection?.message || (
+                                <>
+                                  버킷 <strong>[{content.storageSettings?.cloudflareBucketName || r2ConfigStatus?.bucket || 'topbuild-images'}]</strong> 자격 증명이 연결되어 있습니다.
+                                </>
+                              )
+                            ) : (
+                              '아직 Firestore 또는 현재 서버 환경에 R2 키가 등록되지 않았습니다. 아래 폼에 Account ID, Access Key ID, Secret Access Key를 입력하고 저장하면 즉시 영구 동기화됩니다.'
+                            )}
                           </span>
                         </div>
                       </div>
 
                   {/* 2. CLOUDFLARE R2 CREDENTIALS CLOUD MANAGER */}
-                  <form onSubmit={handleSaveR2Credentials} className="bg-neutral-900 text-white p-5 rounded-sm space-y-4">
+                  <form onSubmit={handleSaveR2Credentials} autoComplete="off" className="bg-neutral-900 text-white p-5 rounded-sm space-y-4">
                     <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
                       <div className="flex items-center gap-2">
                         <KeyRound className="w-4 h-4 text-[#F26B21]" />
@@ -5437,6 +5481,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         </div>
                         <input
                           type="text"
+                          name="cf-r2-account-id"
+                          autoComplete="off"
+                          data-lpignore="true"
+                          data-1p-ignore="true"
+                          data-form-type="other"
                           value={r2AccountIdInput}
                           onChange={(e) => setR2AccountIdInput(e.target.value)}
                           placeholder="7ddd91a1aa92ed5885b6a13020171cd3"
@@ -5453,13 +5502,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         </label>
                         <input
                           type="text"
+                          name="cf-r2-access-key"
+                          autoComplete="off"
+                          data-lpignore="true"
+                          data-1p-ignore="true"
+                          data-form-type="other"
                           value={r2AccessKeyInput}
                           onChange={(e) => setR2AccessKeyInput(e.target.value)}
                           placeholder="예: f2a848e9475a3faaad4660e467d1bc60"
                           className="w-full text-xs bg-neutral-800 border border-neutral-700 rounded-sm px-3 py-2 text-white font-mono placeholder-neutral-500 focus:outline-none focus:border-[#F26B21]"
                         />
                         <span className="text-[10px] text-neutral-400 mt-1 block">
-                          R2 API 토큰 생성 시 발급된 Access Key ID
+                          R2 API 토큰 생성 시 발급된 Access Key ID (이메일 아님)
                         </span>
                       </div>
 
@@ -5470,6 +5524,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         <div className="relative">
                           <input
                             type={showR2Secret ? 'text' : 'password'}
+                            name="cf-r2-secret-key"
+                            autoComplete="new-password"
+                            data-lpignore="true"
+                            data-1p-ignore="true"
+                            data-form-type="other"
                             value={r2SecretKeyInput}
                             onChange={(e) => setR2SecretKeyInput(e.target.value)}
                             placeholder="예: fb03f...908c (R2 API 토큰 Secret Access Key)"
@@ -5491,6 +5550,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         </label>
                         <input
                           type="text"
+                          name="cf-r2-bucket"
+                          autoComplete="off"
                           value={r2BucketInput}
                           onChange={(e) => setR2BucketInput(e.target.value)}
                           placeholder="topbuild-images 또는 topbuild-media-assets"
@@ -5504,9 +5565,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         </label>
                         <input
                           type="text"
+                          name="cf-r2-domain"
+                          autoComplete="off"
                           value={r2DomainInput}
                           onChange={(e) => setR2DomainInput(e.target.value)}
-                          placeholder="https://cdn.topbuildgroup.ca 또는 https://pub-xxx.r2.dev"
+                          placeholder="https://pub-7f3d7d5fcae84e60a5360a32d7435de9.r2.dev"
                           className="w-full text-xs bg-neutral-800 border border-neutral-700 rounded-sm px-3 py-2 text-white font-mono placeholder-neutral-500 focus:outline-none focus:border-[#F26B21]"
                         />
                       </div>
@@ -5592,7 +5655,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                       value=""
                       onChange={(url) => {
                         if (url) {
-                          alert(`Upload completed! Output URL:\n${url}`);
+                          triggerSaveNotification(`R2 업로드 완료: ${url}`);
                         }
                       }}
                     />
@@ -5644,7 +5707,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                       </p>
 
                       {/* Resend Direct Credentials Form in Tab 9 */}
-                      <form onSubmit={handleSaveResendCredentials} className="bg-white p-4 border border-blue-200 rounded-sm space-y-4 shadow-xs">
+                      <form onSubmit={handleSaveResendCredentials} autoComplete="off" className="bg-white p-4 border border-blue-200 rounded-sm space-y-4 shadow-xs">
                         <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
                           <span className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
                             <KeyRound className="w-3.5 h-3.5 text-blue-600" />
@@ -5676,6 +5739,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                             </div>
                             <input
                               type={showResendKey ? 'text' : 'password'}
+                              name="resend-api-key"
+                              autoComplete="new-password"
+                              data-lpignore="true"
+                              data-1p-ignore="true"
+                              data-form-type="other"
                               value={resendApiKeyInput}
                               onChange={(e) => setResendApiKeyInput(e.target.value)}
                               placeholder="re_123456789_abcdef..."
@@ -5689,6 +5757,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                             </label>
                             <input
                               type="text"
+                              name="resend-from-header"
+                              autoComplete="off"
                               value={resendFromEmailInput}
                               onChange={(e) => setResendFromEmailInput(e.target.value)}
                               placeholder="TOPBUILD Group <info@topbuildgroup.ca>"
@@ -5799,6 +5869,59 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           </main>
         </div>
       </div>
+
+      {/* Safe Factory Reset Confirmation Modal */}
+      {showResetModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-sm w-full max-w-md p-6 space-y-4 shadow-2xl border border-red-200">
+            <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
+              <h3 className="text-base font-bold text-red-700 flex items-center gap-2">
+                <AlertCircle className="w-5 h-5" />
+                <span>초기 샘플 데이터로 되돌리기 (주의)</span>
+              </h3>
+              <button onClick={() => setShowResetModal(false)} className="p-1 text-neutral-400 hover:text-[#111111]">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs text-neutral-700 leading-relaxed">
+              실수로 초기화되는 것을 막기 위해 확인 절차가 필요합니다. 계속하시면 현재 작성하신 프로젝트/사진 설정이 초기 샘플로 되돌아갑니다. (초기화 전 백업 스냅샷은 자동 보관됩니다.)
+            </p>
+            <div>
+              <label className="text-[11px] font-bold text-neutral-800 block mb-1">
+                계속하려면 아래 입력란에 <span className="font-mono text-red-600">RESET</span> 을 정확히 입력하세요:
+              </label>
+              <input
+                type="text"
+                value={resetConfirmText}
+                onChange={(e) => setResetConfirmText(e.target.value)}
+                placeholder="RESET"
+                className="w-full text-xs bg-neutral-50 border border-neutral-300 rounded-sm px-3 py-2 font-mono text-neutral-900 focus:outline-none focus:border-red-600"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowResetModal(false)}
+                className="px-4 py-2 text-xs font-bold text-neutral-600 hover:text-[#111111] cursor-pointer"
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                disabled={resetConfirmText.trim() !== 'RESET'}
+                onClick={() => {
+                  resetToDefaults();
+                  setShowResetModal(false);
+                  triggerSaveNotification('Reset to defaults');
+                }}
+                className="bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white px-4 py-2 rounded-sm text-xs font-bold transition-colors cursor-pointer"
+              >
+                초기화 실행
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* JSON Import Modal */}
       {showImportModal && (

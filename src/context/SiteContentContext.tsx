@@ -234,7 +234,7 @@ export const INITIAL_CONTACT_COPY: ContactCopy = {
 };
 
 export const INITIAL_STORAGE_SETTINGS: StorageSettings = {
-  cloudflareR2Domain: 'https://topbuildgroup.ca',
+  cloudflareR2Domain: 'https://pub-7f3d7d5fcae84e60a5360a32d7435de9.r2.dev',
   cloudflareBucketName: 'topbuild-images',
   cloudflareAccountId: '',
   cloudflareAccessKeyId: '',
@@ -320,7 +320,7 @@ interface SiteContentContextType {
   resetToDefaults: () => void;
   exportJSON: () => string;
   importJSON: (jsonStr: string) => boolean;
-  saveToFirestore: (customData?: SiteContentData) => Promise<boolean>;
+  saveToFirestore: (customData?: SiteContentData, forceWrite?: boolean) => Promise<boolean>;
   
   // Auth & Cloud state
   currentUser: { email: string; uid: string } | null;
@@ -373,6 +373,13 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [currentUser, setCurrentUser] = useState<{ email: string; uid: string } | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<'synced' | 'syncing' | 'error' | 'idle'>('idle');
+
+  // Always track latest content synchronously to avoid stale closure saves to Firestore
+  const latestContentRef = React.useRef<SiteContentData>(content);
+  const hasLoadedFromCloudRef = React.useRef<boolean>(false);
+  useEffect(() => {
+    latestContentRef.current = content;
+  }, [content]);
 
   // In-memory recovery code reference for offline/fallback reset
   const pendingResetCodeRef = React.useRef<{ email: string; code: string; expiresAt: number } | null>(null);
@@ -488,6 +495,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   // Save to server backend & Firestore & local cache on every mutation
   const persistContent = async (updatedData: SiteContentData) => {
+    latestContentRef.current = updatedData;
     // 1. Immediately cache to localStorage
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedData));
@@ -557,31 +565,36 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
       docRef,
       (docSnap) => {
         if (docSnap.exists()) {
+          hasLoadedFromCloudRef.current = true;
           const cloudData = docSnap.data() as SiteContentData;
-          setContent((prev) => ({
-            ...prev,
-            ...cloudData,
-            company: { ...prev.company, ...(cloudData.company || {}) },
-            homeCopy: { ...prev.homeCopy, ...(cloudData.homeCopy || {}) },
-            aboutCopy: { ...prev.aboutCopy, ...(cloudData.aboutCopy || {}) },
-            projectsCopy: { ...(prev.projectsCopy || INITIAL_PROJECTS_COPY), ...(cloudData.projectsCopy || {}) },
-            contactCopy: { ...(prev.contactCopy || INITIAL_CONTACT_COPY), ...(cloudData.contactCopy || {}) },
-            storageSettings: {
-              ...INITIAL_STORAGE_SETTINGS,
-              ...prev.storageSettings,
-              ...(cloudData.storageSettings || {}),
-              cloudflareAccountId: cloudData.storageSettings?.cloudflareAccountId || prev.storageSettings?.cloudflareAccountId || INITIAL_STORAGE_SETTINGS.cloudflareAccountId,
-              cloudflareAccessKeyId: cloudData.storageSettings?.cloudflareAccessKeyId || prev.storageSettings?.cloudflareAccessKeyId || INITIAL_STORAGE_SETTINGS.cloudflareAccessKeyId,
-              cloudflareSecretAccessKey: cloudData.storageSettings?.cloudflareSecretAccessKey || prev.storageSettings?.cloudflareSecretAccessKey || INITIAL_STORAGE_SETTINGS.cloudflareSecretAccessKey,
-            },
-            emailTemplates: {
-              ...INITIAL_EMAIL_TEMPLATES,
-              ...(prev.emailTemplates || {}),
-              ...(cloudData.emailTemplates || {}),
-              resendApiKey: cloudData.emailTemplates?.resendApiKey || prev.emailTemplates?.resendApiKey || INITIAL_EMAIL_TEMPLATES.resendApiKey,
-              resendFromEmail: cloudData.emailTemplates?.resendFromEmail || prev.emailTemplates?.resendFromEmail || INITIAL_EMAIL_TEMPLATES.resendFromEmail,
-            },
-          }));
+          setContent((prev) => {
+            const merged: SiteContentData = {
+              ...prev,
+              ...cloudData,
+              company: { ...prev.company, ...(cloudData.company || {}) },
+              homeCopy: { ...prev.homeCopy, ...(cloudData.homeCopy || {}) },
+              aboutCopy: { ...prev.aboutCopy, ...(cloudData.aboutCopy || {}) },
+              projectsCopy: { ...(prev.projectsCopy || INITIAL_PROJECTS_COPY), ...(cloudData.projectsCopy || {}) },
+              contactCopy: { ...(prev.contactCopy || INITIAL_CONTACT_COPY), ...(cloudData.contactCopy || {}) },
+              storageSettings: {
+                ...INITIAL_STORAGE_SETTINGS,
+                ...prev.storageSettings,
+                ...(cloudData.storageSettings || {}),
+                cloudflareAccountId: cloudData.storageSettings?.cloudflareAccountId || prev.storageSettings?.cloudflareAccountId || INITIAL_STORAGE_SETTINGS.cloudflareAccountId,
+                cloudflareAccessKeyId: cloudData.storageSettings?.cloudflareAccessKeyId || prev.storageSettings?.cloudflareAccessKeyId || INITIAL_STORAGE_SETTINGS.cloudflareAccessKeyId,
+                cloudflareSecretAccessKey: cloudData.storageSettings?.cloudflareSecretAccessKey || prev.storageSettings?.cloudflareSecretAccessKey || INITIAL_STORAGE_SETTINGS.cloudflareSecretAccessKey,
+              },
+              emailTemplates: {
+                ...INITIAL_EMAIL_TEMPLATES,
+                ...(prev.emailTemplates || {}),
+                ...(cloudData.emailTemplates || {}),
+                resendApiKey: cloudData.emailTemplates?.resendApiKey || prev.emailTemplates?.resendApiKey || INITIAL_EMAIL_TEMPLATES.resendApiKey,
+                resendFromEmail: cloudData.emailTemplates?.resendFromEmail || prev.emailTemplates?.resendFromEmail || INITIAL_EMAIL_TEMPLATES.resendFromEmail,
+              },
+            };
+            latestContentRef.current = merged;
+            return merged;
+          });
           setCloudSyncStatus('synced');
           // Update local & server cache
           try {
@@ -595,20 +608,8 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
             console.warn('Failed to cache cloud data', e);
           }
         } else {
-          // Document does not exist in Firestore yet -> automatically seed it to Firestore
-          setCloudSyncStatus('syncing');
-          setDoc(docRef, {
-            ...content,
-            lastUpdated: new Date().toISOString(),
-            updatedBy: 'initial_seed'
-          }, { merge: true })
-            .then(() => {
-              setCloudSyncStatus('synced');
-            })
-            .catch((err) => {
-              console.warn('Initial Firestore seed warning:', err);
-              setCloudSyncStatus('idle');
-            });
+          // Never auto-overwrite Firestore with INITIAL_SITE_CONTENT on read/cache miss
+          setCloudSyncStatus('idle');
         }
       },
       (error) => {
@@ -620,9 +621,35 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return () => unsubscribe();
   }, []);
 
-  // Persist directly to Firebase Firestore
-  const saveToFirestore = async (customData?: SiteContentData): Promise<boolean> => {
-    const dataToSave = customData || content;
+  // Persist directly to Firebase Firestore (strictly guarded: admin session + cloud loaded)
+  const saveToFirestore = async (customData?: SiteContentData, forceWrite = false): Promise<boolean> => {
+    const hasSession = isAdminLoggedIn || sessionStorage.getItem('topbuild_admin_session_active') === 'true';
+    if (!hasSession) {
+      console.warn('Blocked Firestore write: admin session not active');
+      return false;
+    }
+    if (!forceWrite && !hasLoadedFromCloudRef.current) {
+      console.warn('Blocked Firestore write: cloud snapshot has not loaded yet');
+      return false;
+    }
+
+    const rawData = customData || latestContentRef.current;
+
+    // Strip empty-string credentials so unrelated edits never erase saved R2/Resend keys
+    const safeStorage: Record<string, any> = { ...(rawData.storageSettings || {}) };
+    if (!safeStorage.cloudflareAccountId) delete safeStorage.cloudflareAccountId;
+    if (!safeStorage.cloudflareAccessKeyId) delete safeStorage.cloudflareAccessKeyId;
+    if (!safeStorage.cloudflareSecretAccessKey) delete safeStorage.cloudflareSecretAccessKey;
+
+    const safeEmailTemplates: Record<string, any> = { ...(rawData.emailTemplates || {}) };
+    if (!safeEmailTemplates.resendApiKey) delete safeEmailTemplates.resendApiKey;
+
+    const dataToSave = {
+      ...rawData,
+      storageSettings: safeStorage,
+      emailTemplates: safeEmailTemplates,
+    };
+
     setCloudSyncStatus('syncing');
     try {
       const docRef = doc(db, FIRESTORE_DOC_PATH, FIRESTORE_DOC_ID);
@@ -858,7 +885,21 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   const resetToDefaults = () => {
+    const previousContent = latestContentRef.current;
+    // Save a cloud recovery snapshot before resetting
+    try {
+      const backupRef = doc(db, FIRESTORE_DOC_PATH, 'backup_before_reset');
+      setDoc(backupRef, {
+        ...previousContent,
+        backedUpAt: new Date().toISOString(),
+        updatedBy: currentUser?.email || 'admin'
+      }).catch(() => {});
+    } catch (e) {
+      console.warn('Pre-reset backup warning:', e);
+    }
+
     setContent(INITIAL_SITE_CONTENT);
+    latestContentRef.current = INITIAL_SITE_CONTENT;
     try {
       localStorage.removeItem(STORAGE_KEY);
       fetch('/api/content', {
@@ -869,7 +910,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
     } catch (e) {
       console.warn(e);
     }
-    saveToFirestore(INITIAL_SITE_CONTENT).catch(() => {});
+    saveToFirestore(INITIAL_SITE_CONTENT, true).catch(() => {});
   };
 
   const exportJSON = () => {
@@ -886,7 +927,9 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
           lastUpdated: new Date().toISOString()
         };
         setContent(fullContent);
+        latestContentRef.current = fullContent;
         persistContent(fullContent);
+        saveToFirestore(fullContent, true).catch(() => {});
         return true;
       }
       return false;
@@ -915,7 +958,6 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
           email: authRecord.email || trimmedEmail,
           uid: 'admin-cloud-session'
         });
-        saveToFirestore().catch(() => {});
         return { success: true };
       }
     } catch (e) {
@@ -939,7 +981,6 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
             email: data.user?.email || trimmedEmail,
             uid: 'admin-session'
           });
-          saveToFirestore().catch(() => {});
           return { success: true };
         }
       }

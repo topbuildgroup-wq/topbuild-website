@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Upload, Image as ImageIcon, CheckCircle2, AlertCircle, RefreshCw, X, Link, Cloud, Sparkles } from 'lucide-react';
+import { Upload, Image as ImageIcon, CheckCircle2, AlertCircle, RefreshCw, X, Link, Cloud, Sparkles, FolderOpen } from 'lucide-react';
 
 export type ImageUploadType = 'hero' | 'thumbnail' | 'gallery' | 'service' | 'industry' | 'leader' | 'logo' | 'general';
 
@@ -40,7 +40,38 @@ export const CloudflareImageUploader: React.FC<CloudflareImageUploaderProps> = (
   } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
+  const [showR2Library, setShowR2Library] = useState(false);
+  const [r2Files, setR2Files] = useState<Array<{ key: string; url: string; size: number; lastModified: string | null }>>([]);
+  const [isLoadingLibrary, setIsLoadingLibrary] = useState(false);
+  const [libraryError, setLibraryError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const loadR2Library = async () => {
+    const nextOpen = !showR2Library;
+    setShowR2Library(nextOpen);
+    if (!nextOpen) return;
+
+    setIsLoadingLibrary(true);
+    setLibraryError(null);
+    try {
+      const res = await fetch('/api/r2/list');
+      const rawText = await res.text();
+      let parsed: any = null;
+      try {
+        parsed = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        parsed = null;
+      }
+      if (!res.ok || !parsed?.success) {
+        throw new Error(parsed?.error || 'R2 보관함 목록을 불러오지 못했습니다.');
+      }
+      setR2Files(Array.isArray(parsed.files) ? parsed.files : []);
+    } catch (err: any) {
+      setLibraryError(err?.message || 'R2 보관함을 불러오지 못했습니다.');
+    } finally {
+      setIsLoadingLibrary(false);
+    }
+  };
 
   const handleFileUpload = async (file: File) => {
     if (!file) return;
@@ -135,27 +166,92 @@ export const CloudflareImageUploader: React.FC<CloudflareImageUploaderProps> = (
 
   return (
     <div className={`space-y-2 ${className}`}>
-      <div className="flex items-center justify-between">
-        <label className="text-xs font-semibold uppercase text-neutral-300 flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="text-xs font-semibold uppercase text-neutral-500 flex items-center gap-1.5">
           <Cloud className="w-3.5 h-3.5 text-[#F26B21]" />
           <span>{label}</span>
         </label>
         <div className="flex items-center gap-2">
           {recommendedSize && (
-            <span className="text-[11px] text-neutral-400 bg-neutral-900 border border-neutral-800 px-1.5 py-0.5 rounded-xs">
+            <span className="text-[11px] text-neutral-300 bg-neutral-900 border border-neutral-800 px-1.5 py-0.5 rounded-xs">
               {recommendedSize}
             </span>
           )}
           <button
             type="button"
+            onClick={loadR2Library}
+            className="text-[11px] font-bold bg-[#F26B21] hover:bg-[#d95915] text-white px-2.5 py-1 rounded-sm flex items-center gap-1 cursor-pointer shadow-xs"
+          >
+            <FolderOpen className="w-3 h-3" />
+            <span>{showR2Library ? 'R2 목록 닫기' : 'R2 기존 사진 불러오기'}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowUrlInput(!showUrlInput)}
-            className="text-[11px] text-neutral-400 hover:text-white flex items-center gap-1 underline underline-offset-2 cursor-pointer"
+            className="text-[11px] font-medium text-neutral-500 hover:text-[#F26B21] flex items-center gap-1 underline underline-offset-2 cursor-pointer"
           >
             <Link className="w-3 h-3" />
             <span>{showUrlInput ? 'Hide URL' : 'Direct URL'}</span>
           </button>
         </div>
       </div>
+
+      {/* Existing Cloudflare R2 Library Picker */}
+      {showR2Library && (
+        <div className="bg-neutral-950 border border-neutral-800 rounded-sm p-3 space-y-2">
+          <div className="flex items-center justify-between text-[11px] text-neutral-300">
+            <span className="font-bold flex items-center gap-1.5">
+              <Cloud className="w-3.5 h-3.5 text-[#F26B21]" />
+              <span>Cloudflare R2 버킷에 이미 업로드된 사진 ({r2Files.length}개)</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowR2Library(false)}
+              className="text-neutral-400 hover:text-white cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {isLoadingLibrary ? (
+            <div className="py-4 text-center text-xs text-neutral-400 flex items-center justify-center gap-2">
+              <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#F26B21]" />
+              <span>R2 버킷 목록 불러오는 중...</span>
+            </div>
+          ) : libraryError ? (
+            <p className="text-xs text-red-400">{libraryError}</p>
+          ) : r2Files.length === 0 ? (
+            <p className="text-xs text-neutral-400">저장된 이미지가 없습니다.</p>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-56 overflow-y-auto pr-1">
+              {r2Files.map((file) => (
+                <button
+                  key={file.key}
+                  type="button"
+                  onClick={() => {
+                    onChange(file.url);
+                    setShowR2Library(false);
+                    setUploadSuccess('R2 버킷에서 기존 이미지를 불러왔습니다.');
+                    setTimeout(() => setUploadSuccess(null), 4000);
+                  }}
+                  className="group relative aspect-square bg-neutral-900 border border-neutral-800 hover:border-[#F26B21] rounded-xs overflow-hidden text-left cursor-pointer"
+                  title={file.key}
+                >
+                  <img
+                    src={file.url}
+                    alt={file.key}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-black/75 px-1 py-0.5 text-[9px] text-neutral-200 truncate">
+                    {file.key.replace(/^projects\//, '')}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Hidden File Input */}
       <input
