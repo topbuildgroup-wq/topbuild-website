@@ -71,8 +71,19 @@ export default async function handler(req: any, res: any) {
       // ignore
     }
 
-    bucket = bucket || 'topbuild-media-assets';
-    publicDomain = publicDomain || 'https://cdn.topbuildgroup.ca';
+    bucket = bucket || 'topbuild-images';
+    const DEFAULT_PUBLIC_R2_BASE = 'https://pub-7f3d7d5fcae84e60a5360a32d7435de9.r2.dev';
+    const rawDomain = (publicDomain || '').trim().replace(/\/+$/, '');
+    const cleanDomain =
+      !rawDomain ||
+      rawDomain === 'topbuildgroup.ca' ||
+      rawDomain === 'https://topbuildgroup.ca' ||
+      rawDomain === 'http://topbuildgroup.ca' ||
+      rawDomain === 'https://cdn.topbuildgroup.ca'
+        ? DEFAULT_PUBLIC_R2_BASE
+        : rawDomain.startsWith('http')
+          ? rawDomain
+          : `https://${rawDomain}`;
 
     if (!accountId || !accessKeyId || !secretAccessKey) {
       return res.status(500).json({ error: 'Cloudflare R2 credentials are not configured.' });
@@ -140,7 +151,6 @@ export default async function handler(req: any, res: any) {
       })
     );
 
-    const cleanDomain = publicDomain.replace(/\/+$/, '');
     const finalUrl = `${cleanDomain}/${finalKey}`;
     const originalSize = req.file.size || finalBuffer.length;
     const optimizedSize = finalBuffer.length;
